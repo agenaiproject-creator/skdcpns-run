@@ -136,6 +136,14 @@ export interface SimulationReviewInfo {
   duration_taken: string;
 }
 
+export interface ScoreHistoryPoint {
+  session_id: number;
+  title: string;
+  score: number;
+  finished_at: string;
+  is_current: boolean;
+}
+
 export interface LiveQuizQuestionItem {
   id: number;
   topic: string;

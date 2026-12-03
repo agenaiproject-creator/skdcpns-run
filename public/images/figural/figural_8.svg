@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 380" width="100%" height="100%" style="background:#ffffff; font-family: ui-sans-serif, system-ui, sans-serif;">
+    <defs>
+        <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+            <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000000" flood-opacity="0.06"/>
+        </filter>
+    </defs>
+
+    <!-- Header Soal -->
+    <text x="30" y="32" font-size="14" font-weight="bold" fill="#475569" letter-spacing="1">POLA SOAL (DERET BERIKUTNYA):</text>
+    
+    <!-- Area Deret Soal -->
+    <g transform="translate(30, 45)">
+            <text x="0" y="55" font-size="15" fill="#334155" font-weight="bold">Manakah di antara 5 gambar di bawah ini yang polanya TIDAK SAMA / TIDAK KONSISTEN dengan yang lain?</text>
+    </g>
+
+    <!-- Pemisah -->
+    <line x1="30" y1="205" x2="790" y2="205" stroke="#e2e8f0" stroke-width="1.5" stroke-dasharray="4 4" />
+
+    <!-- Header Pilihan -->
+    <text x="30" y="230" font-size="14" font-weight="bold" fill="#475569" letter-spacing="1">PILIHAN JAWABAN:</text>
+
+    <!-- Area Pilihan Opsi -->
+    <g transform="translate(30, 245)">
+            <!-- Opsi A: Sudut Siku-Siku 90 (Kanan Atas) -->
+    <g transform="translate(0, 0)">
+        <rect x="0" y="0" width="130" height="100" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <line x1="40" y1="70" x2="85" y2="70" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+        <line x1="40" y1="70" x2="40" y2="25" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+        <rect x="40" y="58" width="12" height="12" fill="none" stroke="#64748b" stroke-width="1.5"/>
+        <text x="12" y="24" font-size="14" font-weight="bold" fill="#6366f1">A</text>
+    </g>
+    <!-- Opsi B: Sudut Siku-Siku 90 (Kiri Bawah) -->
+    <g transform="translate(155, 0)">
+        <rect x="0" y="0" width="130" height="100" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <line x1="85" y1="70" x2="40" y2="70" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+        <line x1="85" y1="70" x2="85" y2="25" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+        <rect x="73" y="58" width="12" height="12" fill="none" stroke="#64748b" stroke-width="1.5"/>
+        <text x="12" y="24" font-size="14" font-weight="bold" fill="#6366f1">B</text>
+    </g>
+    <!-- Opsi C: Sudut Siku-Siku 90 (Rotasi Miring) -->
+    <g transform="translate(310, 0)">
+        <rect x="0" y="0" width="130" height="100" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <line x1="65" y1="50" x2="40" y2="25" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+        <line x1="65" y1="50" x2="90" y2="25" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+        <text x="12" y="24" font-size="14" font-weight="bold" fill="#6366f1">C</text>
+    </g>
+    <!-- Opsi D (BENAR): Sudut Lancip 45 derajat (BERBEDA SENDIRI) -->
+    <g transform="translate(465, 0)">
+        <rect x="0" y="0" width="130" height="100" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <line x1="45" y1="75" x2="95" y2="75" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+        <line x1="45" y1="75" x2="80" y2="30" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+        <text x="12" y="24" font-size="14" font-weight="bold" fill="#6366f1">D</text>
+    </g>
+    <!-- Opsi E: Sudut Siku-Siku 90 (Kanan Bawah) -->
+    <g transform="translate(620, 0)">
+        <rect x="0" y="0" width="130" height="100" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <line x1="40" y1="30" x2="85" y2="30" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+        <line x1="85" y1="30" x2="85" y2="75" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+        <rect x="73" y="30" width="12" height="12" fill="none" stroke="#64748b" stroke-width="1.5"/>
+        <text x="12" y="24" font-size="14" font-weight="bold" fill="#6366f1">E</text>
+    </g>
+    </g>
+</svg>

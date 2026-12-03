@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 380" width="100%" height="100%" style="background:#ffffff; font-family: ui-sans-serif, system-ui, sans-serif;">
+    <text x="30" y="32" font-size="14" font-weight="bold" fill="#475569" letter-spacing="1">POLA SOAL (DERET BERIKUTNYA):</text>
+    <g transform="translate(30, 45)">
+                <g transform="translate(0, 0)"><rect x="0" y="0" width="110" height="110" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/><circle cx="55" cy="55" r="30" fill="none" stroke="#0284c7" stroke-width="3"/><rect x="42" y="42" width="26" height="26" fill="#0284c7"/></g>
+        <text x="125" y="62" font-size="20" fill="#94a3b8" font-weight="bold">→</text>
+        <g transform="translate(150, 0)"><rect x="0" y="0" width="110" height="110" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/><circle cx="55" cy="55" r="30" fill="none" stroke="#0284c7" stroke-width="3"/><polygon points="55,30 75,70 35,70" fill="#0284c7"/></g>
+        <text x="275" y="62" font-size="20" fill="#94a3b8" font-weight="bold">→</text>
+        <g transform="translate(300, 0)"><rect x="0" y="0" width="110" height="110" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/><circle cx="55" cy="55" r="30" fill="none" stroke="#0284c7" stroke-width="3"/><polygon points="55,35 70,45 65,65 45,65 40,45" fill="#0284c7"/></g>
+        <text x="425" y="62" font-size="20" fill="#94a3b8" font-weight="bold">→</text>
+        <g transform="translate(450, 0)"><rect x="0" y="0" width="110" height="110" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/><circle cx="55" cy="55" r="30" fill="none" stroke="#0284c7" stroke-width="3"/><polygon points="55,32 72,42 72,68 55,78 38,68 38,42" fill="#0284c7"/></g>
+        <text x="575" y="62" font-size="20" fill="#94a3b8" font-weight="bold">→</text>
+        <rect x="600" y="0" width="110" height="110" rx="10" fill="#ede9fe" stroke="#6366f1" stroke-width="2" stroke-dasharray="5 3"/>
+        <text x="645" y="67" font-size="36" fill="#6366f1" font-weight="bold">?</text>
+    </g>
+    <line x1="30" y1="205" x2="790" y2="205" stroke="#e2e8f0" stroke-width="1.5" stroke-dasharray="4 4" />
+    <text x="30" y="230" font-size="14" font-weight="bold" fill="#475569" letter-spacing="1">PILIHAN JAWABAN:</text>
+    <g transform="translate(30, 245)">
+                <g transform="translate(0, 0)"><rect x="0" y="0" width="130" height="100" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/><circle cx="65" cy="50" r="28" fill="none" stroke="#0284c7" stroke-width="2.5"/><polygon points="65,30 85,40 92,62 76,78 54,78 38,62 45,40" fill="#0284c7"/><text x="12" y="24" font-size="14" font-weight="bold" fill="#6366f1">A</text></g>
+        <g transform="translate(155, 0)"><rect x="0" y="0" width="130" height="100" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/><circle cx="65" cy="50" r="28" fill="none" stroke="#0284c7" stroke-width="2.5"/><polygon points="65,32 82,42 82,68 65,78 48,68 48,42" fill="#0284c7"/><text x="12" y="24" font-size="14" font-weight="bold" fill="#6366f1">B</text></g>
+        <g transform="translate(310, 0)"><rect x="0" y="0" width="130" height="100" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/><circle cx="65" cy="50" r="28" fill="none" stroke="#0284c7" stroke-width="2.5"/><rect x="52" y="37" width="26" height="26" fill="#0284c7"/><text x="12" y="24" font-size="14" font-weight="bold" fill="#6366f1">C</text></g>
+        <g transform="translate(465, 0)"><rect x="0" y="0" width="130" height="100" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/><circle cx="65" cy="50" r="28" fill="none" stroke="#0284c7" stroke-width="2.5"/><polygon points="65,30 85,70 45,70" fill="#0284c7"/><text x="12" y="24" font-size="14" font-weight="bold" fill="#6366f1">D</text></g>
+        <g transform="translate(620, 0)"><rect x="0" y="0" width="130" height="100" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/><circle cx="65" cy="50" r="28" fill="none" stroke="#0284c7" stroke-width="2.5"/><polygon points="65,35 80,45 75,65 55,65 50,45" fill="#0284c7"/><text x="12" y="24" font-size="14" font-weight="bold" fill="#6366f1">E</text></g>
+    </g>
+</svg>

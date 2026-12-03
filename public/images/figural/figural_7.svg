@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 380" width="100%" height="100%" style="background:#ffffff; font-family: ui-sans-serif, system-ui, sans-serif;">
+    <defs>
+        <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+            <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000000" flood-opacity="0.06"/>
+        </filter>
+    </defs>
+
+    <!-- Header Soal -->
+    <text x="30" y="32" font-size="14" font-weight="bold" fill="#475569" letter-spacing="1">POLA SOAL (DERET BERIKUTNYA):</text>
+    
+    <!-- Area Deret Soal -->
+    <g transform="translate(30, 45)">
+            <!-- Bentuk F Normal -->
+    <g transform="translate(40, 0)">
+        <rect x="0" y="0" width="110" height="110" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+        <path d="M 40 85 L 40 25 L 75 25 M 40 52 L 68 52" fill="none" stroke="#0f172a" stroke-width="5" stroke-linecap="round"/>
+    </g>
+    
+    <text x="175" y="65" font-size="28" fill="#475569" font-weight="bold">:</text>
+
+    <!-- Bentuk F Dicerminkan Horizontal (Terbalik Kiri) -->
+    <g transform="translate(210, 0)">
+        <rect x="0" y="0" width="110" height="110" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+        <path d="M 70 85 L 70 25 L 35 25 M 70 52 L 42 52" fill="none" stroke="#0f172a" stroke-width="5" stroke-linecap="round"/>
+    </g>
+
+    <text x="350" y="65" font-size="28" fill="#475569" font-weight="bold">=</text>
+
+    <!-- Bentuk E Normal -->
+    <g transform="translate(410, 0)">
+        <rect x="0" y="0" width="110" height="110" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+        <path d="M 40 85 L 40 25 L 75 25 M 40 55 L 70 55 M 40 85 L 75 85" fill="none" stroke="#0f172a" stroke-width="5" stroke-linecap="round"/>
+    </g>
+
+    <text x="545" y="65" font-size="28" fill="#475569" font-weight="bold">:</text>
+
+    <g transform="translate(580, 0)">
+        <rect x="0" y="0" width="110" height="110" rx="10" fill="#ede9fe" stroke="#6366f1" stroke-width="2" stroke-dasharray="5 3"/>
+        <text x="45" y="67" font-size="36" fill="#6366f1" font-weight="bold">?</text>
+    </g>
+    </g>
+
+    <!-- Pemisah -->
+    <line x1="30" y1="205" x2="790" y2="205" stroke="#e2e8f0" stroke-width="1.5" stroke-dasharray="4 4" />
+
+    <!-- Header Pilihan -->
+    <text x="30" y="230" font-size="14" font-weight="bold" fill="#475569" letter-spacing="1">PILIHAN JAWABAN:</text>
+
+    <!-- Area Pilihan Opsi -->
+    <g transform="translate(30, 245)">
+            <!-- Opsi A: E Terbalik ke bawah -->
+    <g transform="translate(0, 0)">
+        <rect x="0" y="0" width="130" height="100" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <path d="M 45 25 L 45 75 L 80 75 M 45 50 L 75 50 M 45 25 L 80 25" fill="none" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>
+        <text x="12" y="24" font-size="14" font-weight="bold" fill="#6366f1">A</text>
+    </g>
+    <!-- Opsi B: E Normal (Tidak Berubah) -->
+    <g transform="translate(155, 0)">
+        <rect x="0" y="0" width="130" height="100" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <path d="M 50 75 L 50 25 L 80 25 M 50 50 L 75 50 M 50 75 L 80 75" fill="none" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>
+        <text x="12" y="24" font-size="14" font-weight="bold" fill="#6366f1">B</text>
+    </g>
+    <!-- Opsi C (BENAR): E Cermin Horizontal (Menghadap Kiri) -->
+    <g transform="translate(310, 0)">
+        <rect x="0" y="0" width="130" height="100" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <path d="M 80 75 L 80 25 L 50 25 M 80 50 L 55 50 M 80 75 L 50 75" fill="none" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>
+        <text x="12" y="24" font-size="14" font-weight="bold" fill="#6366f1">C</text>
+    </g>
+    <!-- Opsi D: Tiga garis horisontal -->
+    <g transform="translate(465, 0)">
+        <rect x="0" y="0" width="130" height="100" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <line x1="45" y1="35" x2="85" y2="35" stroke="#0f172a" stroke-width="4"/>
+        <line x1="45" y1="50" x2="85" y2="50" stroke="#0f172a" stroke-width="4"/>
+        <line x1="45" y1="65" x2="85" y2="65" stroke="#0f172a" stroke-width="4"/>
+        <text x="12" y="24" font-size="14" font-weight="bold" fill="#6366f1">D</text>
+    </g>
+    <!-- Opsi E: Huruf F Cermin -->
+    <g transform="translate(620, 0)">
+        <rect x="0" y="0" width="130" height="100" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <path d="M 75 75 L 75 25 L 45 25 M 75 48 L 52 48" fill="none" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>
+        <text x="12" y="24" font-size="14" font-weight="bold" fill="#6366f1">E</text>
+    </g>
+    </g>
+</svg>

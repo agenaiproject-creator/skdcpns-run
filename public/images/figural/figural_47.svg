@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 380" width="100%" height="100%" style="background:#ffffff; font-family: ui-sans-serif, system-ui, sans-serif;">
+    <defs>
+        <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+            <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000000" flood-opacity="0.06"/>
+        </filter>
+    </defs>
+
+    <!-- Header Soal -->
+    <text x="30" y="32" font-size="14" font-weight="bold" fill="#475569" letter-spacing="1">POLA SOAL (DERET GAMBAR BERIKUTNYA):</text>
+    
+    <!-- Area Deret Soal -->
+    <g transform="translate(30, 45)">
+        
+    <g>
+        <rect x='0' y='0' width='110' height='110' rx='12' fill='#f8fafc' stroke='#cbd5e1' stroke-width='2'/>
+        <g transform='translate(0, 0)'>
+            <rect x='15' y='15' width='80' height='80' fill='none' stroke='#94a3b8' stroke-width='2' stroke-dasharray='4 4'/>
+                          <circle cx='85' cy='85' r='10' fill='#0f172a'/>
+        </g>
+        
+    </g><text x='120' y='62' font-size='22' fill='#94a3b8' font-weight='bold'>→</text>
+    <g>
+        <rect x='150' y='0' width='110' height='110' rx='12' fill='#f8fafc' stroke='#cbd5e1' stroke-width='2'/>
+        <g transform='translate(150, 0)'>
+            <rect x='15' y='15' width='80' height='80' fill='none' stroke='#94a3b8' stroke-width='2' stroke-dasharray='4 4'/>
+                          <circle cx='25' cy='85' r='10' fill='#0f172a'/>
+        </g>
+        
+    </g><text x='270' y='62' font-size='22' fill='#94a3b8' font-weight='bold'>→</text>
+    <g>
+        <rect x='300' y='0' width='110' height='110' rx='12' fill='#f8fafc' stroke='#cbd5e1' stroke-width='2'/>
+        <g transform='translate(300, 0)'>
+            <rect x='15' y='15' width='80' height='80' fill='none' stroke='#94a3b8' stroke-width='2' stroke-dasharray='4 4'/>
+                          <circle cx='25' cy='25' r='10' fill='#0f172a'/>
+        </g>
+        
+    </g><text x='420' y='62' font-size='22' fill='#94a3b8' font-weight='bold'>→</text>
+    <g>
+        <rect x='450' y='0' width='110' height='110' rx='12' fill='#f8fafc' stroke='#cbd5e1' stroke-width='2'/>
+        <g transform='translate(450, 0)'>
+            <text x='55' y='68' font-size='42' font-weight='bold' fill='#64748b' text-anchor='middle'>?</text>
+        </g>
+        
+    </g>
+    </g>
+
+    <!-- Pemisah -->
+    <line x1="30" y1="205" x2="790" y2="205" stroke="#e2e8f0" stroke-width="1.5" stroke-dasharray="4 4" />
+
+    <!-- Header Pilihan -->
+    <text x="30" y="230" font-size="14" font-weight="bold" fill="#475569" letter-spacing="1">PILIHAN JAWABAN:</text>
+
+    <!-- Area Pilihan Opsi -->
+    <g transform="translate(30, 245)">
+        
+    <g>
+        <rect x='0' y='0' width='110' height='110' rx='12' fill='#f8fafc' stroke='#cbd5e1' stroke-width='2'/>
+        <g transform='translate(0, 0)'>
+            <rect x='15' y='15' width='80' height='80' fill='none' stroke='#94a3b8' stroke-width='2' stroke-dasharray='4 4'/>
+                             <circle cx='85' cy='85' r='10' fill='#0f172a'/>
+        </g>
+        <text x='55' y='130' font-size='13' font-weight='bold' fill='#64748b' text-anchor='middle'>Pilihan A</text>
+    </g>
+    <g>
+        <rect x='155' y='0' width='110' height='110' rx='12' fill='#f8fafc' stroke='#cbd5e1' stroke-width='2'/>
+        <g transform='translate(155, 0)'>
+            <rect x='15' y='15' width='80' height='80' fill='none' stroke='#94a3b8' stroke-width='2' stroke-dasharray='4 4'/>
+                             <circle cx='85' cy='25' r='10' fill='#0f172a'/>
+        </g>
+        <text x='210' y='130' font-size='13' font-weight='bold' fill='#64748b' text-anchor='middle'>Pilihan B</text>
+    </g>
+    <g>
+        <rect x='310' y='0' width='110' height='110' rx='12' fill='#f8fafc' stroke='#cbd5e1' stroke-width='2'/>
+        <g transform='translate(310, 0)'>
+            <rect x='15' y='15' width='80' height='80' fill='none' stroke='#94a3b8' stroke-width='2' stroke-dasharray='4 4'/>
+                             <circle cx='25' cy='25' r='10' fill='#0f172a'/>
+        </g>
+        <text x='365' y='130' font-size='13' font-weight='bold' fill='#64748b' text-anchor='middle'>Pilihan C</text>
+    </g>
+    <g>
+        <rect x='465' y='0' width='110' height='110' rx='12' fill='#f8fafc' stroke='#cbd5e1' stroke-width='2'/>
+        <g transform='translate(465, 0)'>
+            <rect x='15' y='15' width='80' height='80' fill='none' stroke='#94a3b8' stroke-width='2' stroke-dasharray='4 4'/>
+                             <circle cx='85' cy='25' r='10' fill='#0f172a'/>
+        </g>
+        <text x='520' y='130' font-size='13' font-weight='bold' fill='#64748b' text-anchor='middle'>Pilihan D</text>
+    </g>
+    <g>
+        <rect x='620' y='0' width='110' height='110' rx='12' fill='#f8fafc' stroke='#cbd5e1' stroke-width='2'/>
+        <g transform='translate(620, 0)'>
+            <rect x='15' y='15' width='80' height='80' fill='none' stroke='#94a3b8' stroke-width='2' stroke-dasharray='4 4'/>
+                             <circle cx='85' cy='85' r='10' fill='#0f172a'/>
+        </g>
+        <text x='675' y='130' font-size='13' font-weight='bold' fill='#64748b' text-anchor='middle'>Pilihan E</text>
+    </g>
+    </g>
+</svg>

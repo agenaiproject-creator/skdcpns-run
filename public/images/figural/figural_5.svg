@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 380" width="100%" height="100%" style="background:#ffffff; font-family: ui-sans-serif, system-ui, sans-serif;">
+    <defs>
+        <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+            <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000000" flood-opacity="0.06"/>
+        </filter>
+    </defs>
+
+    <!-- Header Soal -->
+    <text x="30" y="32" font-size="14" font-weight="bold" fill="#475569" letter-spacing="1">POLA SOAL (DERET BERIKUTNYA):</text>
+    
+    <!-- Area Deret Soal -->
+    <g transform="translate(30, 45)">
+            <!-- Garis Vertikal -->
+    <g transform="translate(40, 0)">
+        <rect x="0" y="0" width="110" height="110" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+        <line x1="55" y1="20" x2="55" y2="90" stroke="#0284c7" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <text x="175" y="65" font-size="28" fill="#475569" font-weight="bold">+</text>
+
+    <!-- Garis Horizontal -->
+    <g transform="translate(210, 0)">
+        <rect x="0" y="0" width="110" height="110" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+        <line x1="20" y1="55" x2="90" y2="55" stroke="#0284c7" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <text x="350" y="65" font-size="28" fill="#475569" font-weight="bold">=</text>
+
+    <!-- Tanda Tambah / Palang -->
+    <g transform="translate(410, 0)">
+        <rect x="0" y="0" width="110" height="110" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+        <line x1="55" y1="20" x2="55" y2="90" stroke="#0284c7" stroke-width="4" stroke-linecap="round"/>
+        <line x1="20" y1="55" x2="90" y2="55" stroke="#0284c7" stroke-width="4" stroke-linecap="round"/>
+    </g>
+
+    <!-- Lingkaran + Tanda Tambah = ? -->
+    <text x="545" y="65" font-size="22" fill="#475569" font-weight="bold">maka</text>
+
+    <g transform="translate(620, 0)">
+        <rect x="0" y="0" width="110" height="110" rx="10" fill="#ede9fe" stroke="#6366f1" stroke-width="2" stroke-dasharray="5 3"/>
+        <circle cx="55" cy="55" r="30" fill="none" stroke="#0284c7" stroke-width="3"/>
+        <text x="45" y="67" font-size="32" fill="#6366f1" font-weight="bold">?</text>
+    </g>
+    </g>
+
+    <!-- Pemisah -->
+    <line x1="30" y1="205" x2="790" y2="205" stroke="#e2e8f0" stroke-width="1.5" stroke-dasharray="4 4" />
+
+    <!-- Header Pilihan -->
+    <text x="30" y="230" font-size="14" font-weight="bold" fill="#475569" letter-spacing="1">PILIHAN JAWABAN:</text>
+
+    <!-- Area Pilihan Opsi -->
+    <g transform="translate(30, 245)">
+            <!-- Opsi A: Lingkaran saja -->
+    <g transform="translate(0, 0)">
+        <rect x="0" y="0" width="130" height="100" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <circle cx="65" cy="50" r="28" fill="none" stroke="#0284c7" stroke-width="3"/>
+        <text x="12" y="24" font-size="14" font-weight="bold" fill="#6366f1">A</text>
+    </g>
+    <!-- Opsi B: Lingkaran silang X -->
+    <g transform="translate(155, 0)">
+        <rect x="0" y="0" width="130" height="100" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <circle cx="65" cy="50" r="28" fill="none" stroke="#0284c7" stroke-width="3"/>
+        <line x1="45" y1="30" x2="85" y2="70" stroke="#0284c7" stroke-width="3"/>
+        <line x1="85" y1="30" x2="45" y2="70" stroke="#0284c7" stroke-width="3"/>
+        <text x="12" y="24" font-size="14" font-weight="bold" fill="#6366f1">B</text>
+    </g>
+    <!-- Opsi C: Tanda tambah di luar lingkaran -->
+    <g transform="translate(310, 0)">
+        <rect x="0" y="0" width="130" height="100" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <circle cx="45" cy="50" r="15" fill="none" stroke="#0284c7" stroke-width="3"/>
+        <line x1="90" y1="35" x2="90" y2="65" stroke="#0284c7" stroke-width="3"/>
+        <line x1="75" y1="50" x2="105" y2="50" stroke="#0284c7" stroke-width="3"/>
+        <text x="12" y="24" font-size="14" font-weight="bold" fill="#6366f1">C</text>
+    </g>
+    <!-- Opsi D (BENAR): Lingkaran berisi tanda tambah di dalam -->
+    <g transform="translate(465, 0)">
+        <rect x="0" y="0" width="130" height="100" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <circle cx="65" cy="50" r="28" fill="none" stroke="#0284c7" stroke-width="3"/>
+        <line x1="65" y1="22" x2="65" y2="78" stroke="#0284c7" stroke-width="3"/>
+        <line x1="37" y1="50" x2="93" y2="50" stroke="#0284c7" stroke-width="3"/>
+        <text x="12" y="24" font-size="14" font-weight="bold" fill="#6366f1">D</text>
+    </g>
+    <!-- Opsi E: Persegi dengan tanda tambah -->
+    <g transform="translate(620, 0)">
+        <rect x="0" y="0" width="130" height="100" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <rect x="37" y="22" width="56" height="56" fill="none" stroke="#0284c7" stroke-width="3"/>
+        <line x1="65" y1="22" x2="65" y2="78" stroke="#0284c7" stroke-width="3"/>
+        <line x1="37" y1="50" x2="93" y2="50" stroke="#0284c7" stroke-width="3"/>
+        <text x="12" y="24" font-size="14" font-weight="bold" fill="#6366f1">E</text>
+    </g>
+    </g>
+</svg>

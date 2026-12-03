@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 380" width="100%" height="100%" style="background:#ffffff; font-family: ui-sans-serif, system-ui, sans-serif;">
+    <defs>
+        <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+            <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000000" flood-opacity="0.06"/>
+        </filter>
+    </defs>
+
+    <!-- Header Soal -->
+    <text x="30" y="32" font-size="14" font-weight="bold" fill="#475569" letter-spacing="1">POLA SOAL (DERET BERIKUTNYA):</text>
+    
+    <!-- Area Deret Soal -->
+    <g transform="translate(30, 45)">
+            <!-- Segitiga (3 sisi) + 1 titik -->
+    <rect x="0" y="0" width="110" height="110" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+    <polygon points="55,20 20,85 90,85" fill="none" stroke="#0f172a" stroke-width="3"/>
+    <circle cx="55" cy="60" r="4.5" fill="#ef4444"/>
+    <text x="125" y="62" font-size="20" fill="#94a3b8" font-weight="bold">→</text>
+
+    <!-- Persegi (4 sisi) + 2 titik -->
+    <rect x="150" y="0" width="110" height="110" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+    <rect x="175" y="25" width="60" height="60" fill="none" stroke="#0f172a" stroke-width="3"/>
+    <circle cx="195" cy="55" r="4.5" fill="#ef4444"/>
+    <circle cx="215" cy="55" r="4.5" fill="#ef4444"/>
+    <text x="275" y="62" font-size="20" fill="#94a3b8" font-weight="bold">→</text>
+
+    <!-- Segilima / Pentagon (5 sisi) + 3 titik -->
+    <rect x="300" y="0" width="110" height="110" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+    <polygon points="355,20 390,45 375,85 335,85 320,45" fill="none" stroke="#0f172a" stroke-width="3"/>
+    <circle cx="343" cy="55" r="4.5" fill="#ef4444"/>
+    <circle cx="355" cy="55" r="4.5" fill="#ef4444"/>
+    <circle cx="367" cy="55" r="4.5" fill="#ef4444"/>
+    <text x="425" y="62" font-size="20" fill="#94a3b8" font-weight="bold">→</text>
+
+    <!-- Segienam / Heksagon (6 sisi) + 4 titik -->
+    <rect x="450" y="0" width="110" height="110" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+    <polygon points="505,20 535,38 535,72 505,90 475,72 475,38" fill="none" stroke="#0f172a" stroke-width="3"/>
+    <circle cx="490" cy="47" r="4" fill="#ef4444"/>
+    <circle cx="520" cy="47" r="4" fill="#ef4444"/>
+    <circle cx="490" cy="65" r="4" fill="#ef4444"/>
+    <circle cx="520" cy="65" r="4" fill="#ef4444"/>
+    <text x="575" y="62" font-size="20" fill="#94a3b8" font-weight="bold">→</text>
+
+    <!-- Kotak 5 (Tanda Tanya) -->
+    <rect x="600" y="0" width="110" height="110" rx="10" fill="#ede9fe" stroke="#6366f1" stroke-width="2" stroke-dasharray="5 3"/>
+    <text x="645" y="67" font-size="36" fill="#6366f1" font-weight="bold">?</text>
+    </g>
+
+    <!-- Pemisah -->
+    <line x1="30" y1="205" x2="790" y2="205" stroke="#e2e8f0" stroke-width="1.5" stroke-dasharray="4 4" />
+
+    <!-- Header Pilihan -->
+    <text x="30" y="230" font-size="14" font-weight="bold" fill="#475569" letter-spacing="1">PILIHAN JAWABAN:</text>
+
+    <!-- Area Pilihan Opsi -->
+    <g transform="translate(30, 245)">
+            <!-- Opsi A (BENAR): Segitujuh (7 sisi) + 5 titik -->
+    <g transform="translate(0, 0)">
+        <rect x="0" y="0" width="130" height="100" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <polygon points="65,15 90,30 98,60 80,85 50,85 32,60 40,30" fill="none" stroke="#0f172a" stroke-width="2.5"/>
+        <circle cx="55" cy="48" r="3.5" fill="#ef4444"/>
+        <circle cx="75" cy="48" r="3.5" fill="#ef4444"/>
+        <circle cx="65" cy="58" r="3.5" fill="#ef4444"/>
+        <circle cx="55" cy="68" r="3.5" fill="#ef4444"/>
+        <circle cx="75" cy="68" r="3.5" fill="#ef4444"/>
+        <text x="12" y="24" font-size="14" font-weight="bold" fill="#6366f1">A</text>
+    </g>
+    <!-- Opsi B: Segitujuh tapi 4 titik -->
+    <g transform="translate(155, 0)">
+        <rect x="0" y="0" width="130" height="100" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <polygon points="65,15 90,30 98,60 80,85 50,85 32,60 40,30" fill="none" stroke="#0f172a" stroke-width="2.5"/>
+        <circle cx="55" cy="50" r="3.5" fill="#ef4444"/>
+        <circle cx="75" cy="50" r="3.5" fill="#ef4444"/>
+        <circle cx="55" cy="65" r="3.5" fill="#ef4444"/>
+        <circle cx="75" cy="65" r="3.5" fill="#ef4444"/>
+        <text x="12" y="24" font-size="14" font-weight="bold" fill="#6366f1">B</text>
+    </g>
+    <!-- Opsi C: Segidelapan tapi 5 titik -->
+    <g transform="translate(310, 0)">
+        <rect x="0" y="0" width="130" height="100" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <polygon points="50,20 80,20 95,45 95,65 80,85 50,85 35,65 35,45" fill="none" stroke="#0f172a" stroke-width="2.5"/>
+        <circle cx="65" cy="53" r="3.5" fill="#ef4444"/>
+        <text x="12" y="24" font-size="14" font-weight="bold" fill="#6366f1">C</text>
+    </g>
+    <!-- Opsi D: Segienam + 5 titik -->
+    <g transform="translate(465, 0)">
+        <rect x="0" y="0" width="130" height="100" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <polygon points="65,20 90,38 90,72 65,90 40,72 40,38" fill="none" stroke="#0f172a" stroke-width="2.5"/>
+        <circle cx="55" cy="48" r="3.5" fill="#ef4444"/>
+        <circle cx="75" cy="48" r="3.5" fill="#ef4444"/>
+        <circle cx="65" cy="58" r="3.5" fill="#ef4444"/>
+        <circle cx="55" cy="68" r="3.5" fill="#ef4444"/>
+        <circle cx="75" cy="68" r="3.5" fill="#ef4444"/>
+        <text x="12" y="24" font-size="14" font-weight="bold" fill="#6366f1">D</text>
+    </g>
+    <!-- Opsi E: Lingkaran + 5 titik -->
+    <g transform="translate(620, 0)">
+        <rect x="0" y="0" width="130" height="100" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <circle cx="65" cy="52" r="35" fill="none" stroke="#0f172a" stroke-width="2.5"/>
+        <circle cx="65" cy="52" r="4" fill="#ef4444"/>
+        <text x="12" y="24" font-size="14" font-weight="bold" fill="#6366f1">E</text>
+    </g>
+    </g>
+</svg>

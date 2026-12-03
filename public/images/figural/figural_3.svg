@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 380" width="100%" height="100%" style="background:#ffffff; font-family: ui-sans-serif, system-ui, sans-serif;">
+    <defs>
+        <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+            <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000000" flood-opacity="0.06"/>
+        </filter>
+    </defs>
+
+    <!-- Header Soal -->
+    <text x="30" y="32" font-size="14" font-weight="bold" fill="#475569" letter-spacing="1">POLA SOAL (DERET BERIKUTNYA):</text>
+    
+    <!-- Area Deret Soal -->
+    <g transform="translate(30, 45)">
+            <!-- A : B -->
+    <g transform="translate(40, 0)">
+        <rect x="0" y="0" width="110" height="110" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+        <!-- Luar Lingkaran, dalam Segitiga Hitam -->
+        <circle cx="55" cy="55" r="38" fill="none" stroke="#1e293b" stroke-width="3"/>
+        <polygon points="55,40 40,70 70,70" fill="#1e293b"/>
+    </g>
+    
+    <text x="175" y="65" font-size="28" fill="#475569" font-weight="bold">:</text>
+
+    <g transform="translate(210, 0)">
+        <rect x="0" y="0" width="110" height="110" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+        <!-- Luar Segitiga, dalam Lingkaran Hitam -->
+        <polygon points="55,18 15,92 95,92" fill="none" stroke="#1e293b" stroke-width="3"/>
+        <circle cx="55" cy="65" r="14" fill="#1e293b"/>
+    </g>
+
+    <text x="350" y="65" font-size="28" fill="#475569" font-weight="bold">=</text>
+
+    <!-- C : D(?) -->
+    <g transform="translate(410, 0)">
+        <rect x="0" y="0" width="110" height="110" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+        <!-- Luar Persegi, dalam Pentagon Hitam -->
+        <rect x="20" y="20" width="70" height="70" fill="none" stroke="#1e293b" stroke-width="3"/>
+        <polygon points="55,42 70,52 64,70 46,70 40,52" fill="#1e293b"/>
+    </g>
+
+    <text x="545" y="65" font-size="28" fill="#475569" font-weight="bold">:</text>
+
+    <g transform="translate(580, 0)">
+        <rect x="0" y="0" width="110" height="110" rx="10" fill="#ede9fe" stroke="#6366f1" stroke-width="2" stroke-dasharray="5 3"/>
+        <text x="45" y="67" font-size="36" fill="#6366f1" font-weight="bold">?</text>
+    </g>
+    </g>
+
+    <!-- Pemisah -->
+    <line x1="30" y1="205" x2="790" y2="205" stroke="#e2e8f0" stroke-width="1.5" stroke-dasharray="4 4" />
+
+    <!-- Header Pilihan -->
+    <text x="30" y="230" font-size="14" font-weight="bold" fill="#475569" letter-spacing="1">PILIHAN JAWABAN:</text>
+
+    <!-- Area Pilihan Opsi -->
+    <g transform="translate(30, 245)">
+            <!-- Opsi A: Persegi luar, lingkaran dalam -->
+    <g transform="translate(0, 0)">
+        <rect x="0" y="0" width="130" height="100" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <rect x="35" y="20" width="60" height="60" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+        <circle cx="65" cy="50" r="12" fill="#1e293b"/>
+        <text x="12" y="24" font-size="14" font-weight="bold" fill="#6366f1">A</text>
+    </g>
+    <!-- Opsi B (BENAR): Pentagon luar, persegi hitam dalam -->
+    <g transform="translate(155, 0)">
+        <rect x="0" y="0" width="130" height="100" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <polygon points="65,15 100,42 86,85 44,85 30,42" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+        <rect x="53" y="44" width="24" height="24" fill="#1e293b"/>
+        <text x="12" y="24" font-size="14" font-weight="bold" fill="#6366f1">B</text>
+    </g>
+    <!-- Opsi C: Pentagon luar, segitiga dalam -->
+    <g transform="translate(310, 0)">
+        <rect x="0" y="0" width="130" height="100" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <polygon points="65,15 100,42 86,85 44,85 30,42" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+        <polygon points="65,40 50,68 80,68" fill="#1e293b"/>
+        <text x="12" y="24" font-size="14" font-weight="bold" fill="#6366f1">C</text>
+    </g>
+    <!-- Opsi D: Persegi luar, pentagon garis dalam -->
+    <g transform="translate(465, 0)">
+        <rect x="0" y="0" width="130" height="100" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <rect x="35" y="20" width="60" height="60" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+        <polygon points="65,36 80,48 74,66 56,66 50,48" fill="none" stroke="#1e293b" stroke-width="2"/>
+        <text x="12" y="24" font-size="14" font-weight="bold" fill="#6366f1">D</text>
+    </g>
+    <!-- Opsi E: Segitiga luar, persegi dalam -->
+    <g transform="translate(620, 0)">
+        <rect x="0" y="0" width="130" height="100" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <polygon points="65,18 30,82 100,82" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+        <rect x="53" y="48" width="24" height="24" fill="#1e293b"/>
+        <text x="12" y="24" font-size="14" font-weight="bold" fill="#6366f1">E</text>
+    </g>
+    </g>
+</svg>

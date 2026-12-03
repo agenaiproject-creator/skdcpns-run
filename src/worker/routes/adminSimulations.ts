@@ -1,0 +1,299 @@
+import { Hono } from 'hono';
+import type { AppHonoEnv } from '../env';
+import { requireAdmin } from '../middleware/auth';
+import { formatDateId, formatDurationMinutes, shuffleArray } from '../lib/json';
+
+const adminSimulationsRoutes = new Hono<AppHonoEnv>();
+adminSimulationsRoutes.use('*', requireAdmin);
+
+adminSimulationsRoutes.get('/admin/simulations', async (c) => {
+  const simsRes = await c.env.DB.prepare(
+    `SELECT s.*, u.name AS creator_name,
+            (SELECT COUNT(*) FROM simulation_questions sq WHERE sq.simulation_id = s.id) AS questions_count,
+            (SELECT COUNT(*) FROM exam_sessions es WHERE es.simulation_id = s.id) AS participants_count
+     FROM simulations s
+     LEFT JOIN users u ON u.id = s.created_by
+     ORDER BY s.id DESC`
+  ).all<{
+    id: number;
+    title: string;
+    description: string | null;
+    duration_minutes: number;
+    token: string | null;
+    passing_score: number;
+    start_time: string | null;
+    end_time: string | null;
+    is_active: number;
+    randomize_questions: number;
+    questions_count: number;
+    participants_count: number;
+    creator_name: string | null;
+    created_at: string;
+  }>();
+
+  return c.json({
+    simulations: (simsRes.results || []).map((s) => ({
+      id: s.id,
+      title: s.title,
+      description: s.description,
+      duration_minutes: s.duration_minutes,
+      token: s.token,
+      has_token: Boolean(s.token),
+      passing_score: s.passing_score,
+      start_time: s.start_time ? formatDateId(s.start_time) : null,
+      end_time: s.end_time ? formatDateId(s.end_time) : null,
+      is_active: Boolean(s.is_active),
+      is_open: Boolean(s.is_active),
+      randomize_questions: Boolean(s.randomize_questions),
+      questions_count: s.questions_count,
+      participants_count: s.participants_count,
+      creator_name: s.creator_name || 'Admin',
+      created_at: formatDateId(s.created_at),
+    })),
+  });
+});
+
+// Metadata untuk form Create/Edit simulasi
+adminSimulationsRoutes.get('/admin/simulations-meta', async (c) => {
+  const [catRes, qRes] = await Promise.all([
+    c.env.DB.prepare(
+      `SELECT c.id, c.name, COUNT(q.id) AS questions_count
+       FROM categories c
+       LEFT JOIN questions q ON q.category_id = c.id
+       GROUP BY c.id ORDER BY c.id ASC`
+    ).all(),
+    c.env.DB.prepare(
+      `SELECT q.id, q.category_id, c.name AS category_name, substr(q.question_text, 1, 120) AS question_text, q.question_type, q.points
+       FROM questions q
+       LEFT JOIN categories c ON c.id = q.category_id
+       ORDER BY q.category_id ASC, q.id ASC`
+    ).all(),
+  ]);
+
+  return c.json({
+    categories: catRes.results || [],
+    questions: qRes.results || [],
+  });
+});
+
+adminSimulationsRoutes.post('/admin/simulations', async (c) => {
+  const user = c.get('user');
+  const body = await c.req.json<{
+    title?: string;
+    description?: string;
+    duration_minutes?: number;
+    token?: string;
+    passing_score?: number;
+    start_time?: string | null;
+    end_time?: string | null;
+    is_active?: boolean;
+    randomize_questions?: boolean;
+    selection_mode?: 'composition' | 'manual';
+    composition?: Record<string, number>;
+    question_ids?: number[];
+  }>();
+
+  if (!body.title?.trim()) {
+    return c.json({ error: 'Judul simulasi wajib diisi.' }, 422);
+  }
+
+  let selectedIds: number[] = [];
+  if (body.selection_mode === 'composition' && body.composition) {
+    for (const [catIdStr, rawCount] of Object.entries(body.composition)) {
+      const count = Number(rawCount) || 0;
+      if (count > 0) {
+        const res = await c.env.DB.prepare('SELECT id FROM questions WHERE category_id = ?')
+          .bind(Number(catIdStr))
+          .all<{ id: number }>();
+        const picked = shuffleArray((res.results || []).map((r) => r.id)).slice(0, count);
+        selectedIds.push(...picked);
+      }
+    }
+  } else if (Array.isArray(body.question_ids)) {
+    selectedIds = body.question_ids.map(Number).filter(Boolean);
+  }
+
+  selectedIds = Array.from(new Set(selectedIds));
+  if (selectedIds.length === 0) {
+    return c.json({ error: 'Pilih minimal satu soal untuk ujian simulasi.' }, 422);
+  }
+
+  const inserted = await c.env.DB.prepare(
+    `INSERT INTO simulations (title, description, duration_minutes, token, passing_score, start_time, end_time, is_active, randomize_questions, created_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`
+  )
+    .bind(
+      body.title.trim(),
+      body.description || null,
+      Number(body.duration_minutes) || 90,
+      body.token?.trim() ? body.token.trim().toUpperCase() : null,
+      Number(body.passing_score) || 0,
+      body.start_time || null,
+      body.end_time || null,
+      body.is_active === false ? 0 : 1,
+      body.randomize_questions === false ? 0 : 1,
+      user.id
+    )
+    .first<{ id: number }>();
+
+  if (!inserted) return c.json({ error: 'Gagal membuat simulasi.' }, 500);
+
+  const stmts = selectedIds.map((qId, idx) =>
+    c.env.DB.prepare(
+      'INSERT OR IGNORE INTO simulation_questions (simulation_id, question_id, sort_order) VALUES (?, ?, ?)'
+    ).bind(inserted.id, qId, idx + 1)
+  );
+  for (let i = 0; i < stmts.length; i += 80) {
+    await c.env.DB.batch(stmts.slice(i, i + 80));
+  }
+
+  return c.json({ success: true, id: inserted.id, questions_count: selectedIds.length }, 201);
+});
+
+// Detail & Leaderboard simulasi
+adminSimulationsRoutes.get('/admin/simulations/:id', async (c) => {
+  const id = Number(c.req.param('id'));
+  const sim = await c.env.DB.prepare(
+    `SELECT s.*, u.name AS creator_name,
+            (SELECT COUNT(*) FROM simulation_questions sq WHERE sq.simulation_id = s.id) AS questions_count
+     FROM simulations s
+     LEFT JOIN users u ON u.id = s.created_by
+     WHERE s.id = ?`
+  )
+    .bind(id)
+    .first<{
+      id: number;
+      title: string;
+      description: string | null;
+      duration_minutes: number;
+      token: string | null;
+      passing_score: number;
+      start_time: string | null;
+      end_time: string | null;
+      is_active: number;
+      randomize_questions: number;
+      questions_count: number;
+      creator_name: string | null;
+    }>();
+
+  if (!sim) return c.json({ error: 'Simulasi tidak ditemukan.' }, 404);
+
+  const [sessionsRes, sqRes] = await Promise.all([
+    c.env.DB.prepare(
+      `SELECT es.*, u.name AS user_name, u.email AS user_email
+       FROM exam_sessions es
+       JOIN users u ON u.id = es.user_id
+       WHERE es.simulation_id = ? AND es.status = 'completed'
+       ORDER BY es.score DESC, es.started_at ASC`
+    )
+      .bind(id)
+      .all<{
+        id: number;
+        user_id: number;
+        user_name: string;
+        user_email: string;
+        score: number;
+        correct_answers_count: number;
+        total_questions: number;
+        started_at: string;
+        finished_at: string | null;
+      }>(),
+    c.env.DB.prepare('SELECT question_id FROM simulation_questions WHERE simulation_id = ? ORDER BY sort_order ASC')
+      .bind(id)
+      .all<{ question_id: number }>(),
+  ]);
+
+  return c.json({
+    simulation: {
+      ...sim,
+      is_active: Boolean(sim.is_active),
+      randomize_questions: Boolean(sim.randomize_questions),
+      creator_name: sim.creator_name || 'Admin',
+      selected_question_ids: (sqRes.results || []).map((r) => r.question_id),
+    },
+    sessions: (sessionsRes.results || []).map((sess, idx) => ({
+      rank: idx + 1,
+      user_id: sess.user_id,
+      user_name: sess.user_name,
+      user_email: sess.user_email,
+      score: Number(sess.score),
+      is_passed: Number(sess.score) >= sim.passing_score,
+      correct_answers_count: sess.correct_answers_count,
+      total_questions: sess.total_questions,
+      duration_taken: formatDurationMinutes(sess.started_at, sess.finished_at),
+      finished_at: formatDateId(sess.finished_at),
+    })),
+  });
+});
+
+adminSimulationsRoutes.put('/admin/simulations/:id', async (c) => {
+  const id = Number(c.req.param('id'));
+  const body = await c.req.json<{
+    title?: string;
+    description?: string;
+    duration_minutes?: number;
+    token?: string;
+    passing_score?: number;
+    start_time?: string | null;
+    end_time?: string | null;
+    is_active?: boolean;
+    randomize_questions?: boolean;
+    question_ids?: number[];
+  }>();
+
+  if (!body.title?.trim() || !Array.isArray(body.question_ids) || body.question_ids.length === 0) {
+    return c.json({ error: 'Judul dan minimal 1 soal wajib diisi.' }, 422);
+  }
+
+  await c.env.DB.prepare(
+    `UPDATE simulations
+     SET title = ?, description = ?, duration_minutes = ?, token = ?, passing_score = ?, start_time = ?, end_time = ?, is_active = ?, randomize_questions = ?, updated_at = datetime('now')
+     WHERE id = ?`
+  )
+    .bind(
+      body.title.trim(),
+      body.description || null,
+      Number(body.duration_minutes) || 90,
+      body.token?.trim() ? body.token.trim().toUpperCase() : null,
+      Number(body.passing_score) || 0,
+      body.start_time || null,
+      body.end_time || null,
+      body.is_active === false ? 0 : 1,
+      body.randomize_questions === false ? 0 : 1,
+      id
+    )
+    .run();
+
+  await c.env.DB.prepare('DELETE FROM simulation_questions WHERE simulation_id = ?').bind(id).run();
+  const uniqueIds = Array.from(new Set(body.question_ids.map(Number).filter(Boolean)));
+  const stmts = uniqueIds.map((qId, idx) =>
+    c.env.DB.prepare('INSERT INTO simulation_questions (simulation_id, question_id, sort_order) VALUES (?, ?, ?)').bind(
+      id,
+      qId,
+      idx + 1
+    )
+  );
+  for (let i = 0; i < stmts.length; i += 80) {
+    await c.env.DB.batch(stmts.slice(i, i + 80));
+  }
+
+  return c.json({ success: true });
+});
+
+adminSimulationsRoutes.post('/admin/simulations/:id/toggle-active', async (c) => {
+  const id = Number(c.req.param('id'));
+  await c.env.DB.prepare(
+    `UPDATE simulations SET is_active = CASE WHEN is_active = 1 THEN 0 ELSE 1 END, updated_at = datetime('now') WHERE id = ?`
+  )
+    .bind(id)
+    .run();
+  return c.json({ success: true });
+});
+
+adminSimulationsRoutes.delete('/admin/simulations/:id', async (c) => {
+  const id = Number(c.req.param('id'));
+  await c.env.DB.prepare('DELETE FROM simulations WHERE id = ?').bind(id).run();
+  return c.json({ success: true });
+});
+
+export default adminSimulationsRoutes;

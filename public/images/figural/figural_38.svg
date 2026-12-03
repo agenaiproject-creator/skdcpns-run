@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 380" width="100%" height="100%" style="background:#ffffff; font-family: ui-sans-serif, system-ui, sans-serif;">
+    <defs>
+        <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+            <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000000" flood-opacity="0.06"/>
+        </filter>
+    </defs>
+
+    <!-- Header Soal -->
+    <text x="30" y="32" font-size="14" font-weight="bold" fill="#475569" letter-spacing="1">POLA SOAL (DERET GAMBAR BERIKUTNYA):</text>
+    
+    <!-- Area Deret Soal -->
+    <g transform="translate(30, 45)">
+        
+    <g>
+        <rect x='0' y='0' width='110' height='110' rx='12' fill='#f8fafc' stroke='#cbd5e1' stroke-width='2'/>
+        <g transform='translate(0, 0)'>
+            <circle cx='55' cy='55' r='40' fill='none' stroke='#e2e8f0' stroke-width='1.5'/>
+                          <line x1='55' y1='55' x2='23.279227453717' y2='69.791639160924' stroke='#2563eb' stroke-width='4' stroke-linecap='round'/>
+                          <circle cx='23.279227453717' cy='69.791639160924' r='6' fill='#1d4ed8'/>
+                          <circle cx='55' cy='55' r='5' fill='#0f172a'/>
+        </g>
+        
+    </g><text x='120' y='62' font-size='22' fill='#94a3b8' font-weight='bold'>→</text>
+    <g>
+        <rect x='150' y='0' width='110' height='110' rx='12' fill='#f8fafc' stroke='#cbd5e1' stroke-width='2'/>
+        <g transform='translate(150, 0)'>
+            <circle cx='55' cy='55' r='40' fill='none' stroke='#e2e8f0' stroke-width='1.5'/>
+                          <line x1='55' y1='55' x2='22.110758272493' y2='43.029294983602' stroke='#2563eb' stroke-width='4' stroke-linecap='round'/>
+                          <circle cx='22.110758272493' cy='43.029294983602' r='6' fill='#1d4ed8'/>
+                          <circle cx='55' cy='55' r='5' fill='#0f172a'/>
+        </g>
+        
+    </g><text x='270' y='62' font-size='22' fill='#94a3b8' font-weight='bold'>→</text>
+    <g>
+        <rect x='300' y='0' width='110' height='110' rx='12' fill='#f8fafc' stroke='#cbd5e1' stroke-width='2'/>
+        <g transform='translate(300, 0)'>
+            <circle cx='55' cy='55' r='40' fill='none' stroke='#e2e8f0' stroke-width='1.5'/>
+                          <line x1='55' y1='55' x2='40.208360839076' y2='23.279227453717' stroke='#2563eb' stroke-width='4' stroke-linecap='round'/>
+                          <circle cx='40.208360839076' cy='23.279227453717' r='6' fill='#1d4ed8'/>
+                          <circle cx='55' cy='55' r='5' fill='#0f172a'/>
+        </g>
+        
+    </g><text x='420' y='62' font-size='22' fill='#94a3b8' font-weight='bold'>→</text>
+    <g>
+        <rect x='450' y='0' width='110' height='110' rx='12' fill='#f8fafc' stroke='#cbd5e1' stroke-width='2'/>
+        <g transform='translate(450, 0)'>
+            <text x='55' y='68' font-size='42' font-weight='bold' fill='#64748b' text-anchor='middle'>?</text>
+        </g>
+        
+    </g>
+    </g>
+
+    <!-- Pemisah -->
+    <line x1="30" y1="205" x2="790" y2="205" stroke="#e2e8f0" stroke-width="1.5" stroke-dasharray="4 4" />
+
+    <!-- Header Pilihan -->
+    <text x="30" y="230" font-size="14" font-weight="bold" fill="#475569" letter-spacing="1">PILIHAN JAWABAN:</text>
+
+    <!-- Area Pilihan Opsi -->
+    <g transform="translate(30, 245)">
+        
+    <g>
+        <rect x='0' y='0' width='110' height='110' rx='12' fill='#f8fafc' stroke='#cbd5e1' stroke-width='2'/>
+        <g transform='translate(0, 0)'>
+            <circle cx='55' cy='55' r='40' fill='none' stroke='#e2e8f0' stroke-width='1.5'/>
+                             <line x1='55' y1='55' x2='89.468271355427' y2='48.922313781657' stroke='#2563eb' stroke-width='4' stroke-linecap='round'/>
+                             <circle cx='89.468271355427' cy='48.922313781657' r='6' fill='#1d4ed8'/>
+                             <circle cx='55' cy='55' r='5' fill='#0f172a'/>
+        </g>
+        <text x='55' y='130' font-size='13' font-weight='bold' fill='#64748b' text-anchor='middle'>Pilihan A</text>
+    </g>
+    <g>
+        <rect x='155' y='0' width='110' height='110' rx='12' fill='#f8fafc' stroke='#cbd5e1' stroke-width='2'/>
+        <g transform='translate(155, 0)'>
+            <circle cx='55' cy='55' r='40' fill='none' stroke='#e2e8f0' stroke-width='1.5'/>
+                             <line x1='55' y1='55' x2='77.497566339029' y2='81.811555509164' stroke='#2563eb' stroke-width='4' stroke-linecap='round'/>
+                             <circle cx='77.497566339029' cy='81.811555509164' r='6' fill='#1d4ed8'/>
+                             <circle cx='55' cy='55' r='5' fill='#0f172a'/>
+        </g>
+        <text x='210' y='130' font-size='13' font-weight='bold' fill='#64748b' text-anchor='middle'>Pilihan B</text>
+    </g>
+    <g>
+        <rect x='310' y='0' width='110' height='110' rx='12' fill='#f8fafc' stroke='#cbd5e1' stroke-width='2'/>
+        <g transform='translate(310, 0)'>
+            <circle cx='55' cy='55' r='40' fill='none' stroke='#e2e8f0' stroke-width='1.5'/>
+                             <line x1='55' y1='55' x2='66.970705016398' y2='22.110758272493' stroke='#2563eb' stroke-width='4' stroke-linecap='round'/>
+                             <circle cx='66.970705016398' cy='22.110758272493' r='6' fill='#1d4ed8'/>
+                             <circle cx='55' cy='55' r='5' fill='#0f172a'/>
+        </g>
+        <text x='365' y='130' font-size='13' font-weight='bold' fill='#64748b' text-anchor='middle'>Pilihan C</text>
+    </g>
+    <g>
+        <rect x='465' y='0' width='110' height='110' rx='12' fill='#f8fafc' stroke='#cbd5e1' stroke-width='2'/>
+        <g transform='translate(465, 0)'>
+            <circle cx='55' cy='55' r='40' fill='none' stroke='#e2e8f0' stroke-width='1.5'/>
+                             <line x1='55' y1='55' x2='20.531728644573' y2='61.077686218343' stroke='#2563eb' stroke-width='4' stroke-linecap='round'/>
+                             <circle cx='20.531728644573' cy='61.077686218343' r='6' fill='#1d4ed8'/>
+                             <circle cx='55' cy='55' r='5' fill='#0f172a'/>
+        </g>
+        <text x='520' y='130' font-size='13' font-weight='bold' fill='#64748b' text-anchor='middle'>Pilihan D</text>
+    </g>
+    <g>
+        <rect x='620' y='0' width='110' height='110' rx='12' fill='#f8fafc' stroke='#cbd5e1' stroke-width='2'/>
+        <g transform='translate(620, 0)'>
+            <circle cx='55' cy='55' r='40' fill='none' stroke='#e2e8f0' stroke-width='1.5'/>
+                             <line x1='55' y1='55' x2='32.502433660971' y2='28.188444490836' stroke='#2563eb' stroke-width='4' stroke-linecap='round'/>
+                             <circle cx='32.502433660971' cy='28.188444490836' r='6' fill='#1d4ed8'/>
+                             <circle cx='55' cy='55' r='5' fill='#0f172a'/>
+        </g>
+        <text x='675' y='130' font-size='13' font-weight='bold' fill='#64748b' text-anchor='middle'>Pilihan E</text>
+    </g>
+    </g>
+</svg>

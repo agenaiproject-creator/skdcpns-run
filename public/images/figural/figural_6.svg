@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 380" width="100%" height="100%" style="background:#ffffff; font-family: ui-sans-serif, system-ui, sans-serif;">
+    <defs>
+        <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+            <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000000" flood-opacity="0.06"/>
+        </filter>
+    </defs>
+
+    <!-- Header Soal -->
+    <text x="30" y="32" font-size="14" font-weight="bold" fill="#475569" letter-spacing="1">POLA SOAL (DERET BERIKUTNYA):</text>
+    
+    <!-- Area Deret Soal -->
+    <g transform="translate(30, 45)">
+            <!-- Titik di Kiri Atas -->
+    <g transform="translate(0, 0)">
+        <rect x="0" y="0" width="110" height="110" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+        <rect x="25" y="25" width="60" height="60" fill="none" stroke="#94a3b8" stroke-width="2"/>
+        <circle cx="25" cy="25" r="7" fill="#059669"/>
+    </g>
+    <text x="125" y="62" font-size="20" fill="#94a3b8" font-weight="bold">→</text>
+
+    <!-- Titik di Kanan Atas -->
+    <g transform="translate(150, 0)">
+        <rect x="0" y="0" width="110" height="110" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+        <rect x="25" y="25" width="60" height="60" fill="none" stroke="#94a3b8" stroke-width="2"/>
+        <circle cx="85" cy="25" r="7" fill="#059669"/>
+    </g>
+    <text x="275" y="62" font-size="20" fill="#94a3b8" font-weight="bold">→</text>
+
+    <!-- Titik di Kanan Bawah -->
+    <g transform="translate(300, 0)">
+        <rect x="0" y="0" width="110" height="110" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+        <rect x="25" y="25" width="60" height="60" fill="none" stroke="#94a3b8" stroke-width="2"/>
+        <circle cx="85" cy="85" r="7" fill="#059669"/>
+    </g>
+    <text x="425" y="62" font-size="20" fill="#94a3b8" font-weight="bold">→</text>
+
+    <!-- Titik di Kiri Bawah -->
+    <g transform="translate(450, 0)">
+        <rect x="0" y="0" width="110" height="110" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+        <rect x="25" y="25" width="60" height="60" fill="none" stroke="#94a3b8" stroke-width="2"/>
+        <circle cx="25" cy="85" r="7" fill="#059669"/>
+    </g>
+    <text x="575" y="62" font-size="20" fill="#94a3b8" font-weight="bold">→</text>
+
+    <!-- Kotak 5 (Tanda Tanya) -->
+    <rect x="600" y="0" width="110" height="110" rx="10" fill="#ede9fe" stroke="#6366f1" stroke-width="2" stroke-dasharray="5 3"/>
+    <text x="645" y="67" font-size="36" fill="#6366f1" font-weight="bold">?</text>
+    </g>
+
+    <!-- Pemisah -->
+    <line x1="30" y1="205" x2="790" y2="205" stroke="#e2e8f0" stroke-width="1.5" stroke-dasharray="4 4" />
+
+    <!-- Header Pilihan -->
+    <text x="30" y="230" font-size="14" font-weight="bold" fill="#475569" letter-spacing="1">PILIHAN JAWABAN:</text>
+
+    <!-- Area Pilihan Opsi -->
+    <g transform="translate(30, 245)">
+            <!-- Opsi A: Tengah -->
+    <g transform="translate(0, 0)">
+        <rect x="0" y="0" width="130" height="100" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <rect x="40" y="25" width="50" height="50" fill="none" stroke="#94a3b8" stroke-width="1.5"/>
+        <circle cx="65" cy="50" r="6" fill="#059669"/>
+        <text x="12" y="24" font-size="14" font-weight="bold" fill="#6366f1">A</text>
+    </g>
+    <!-- Opsi B (BENAR): Kiri Atas (Siklus Kembali) -->
+    <g transform="translate(155, 0)">
+        <rect x="0" y="0" width="130" height="100" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <rect x="40" y="25" width="50" height="50" fill="none" stroke="#94a3b8" stroke-width="1.5"/>
+        <circle cx="40" cy="25" r="6" fill="#059669"/>
+        <text x="12" y="24" font-size="14" font-weight="bold" fill="#6366f1">B</text>
+    </g>
+    <!-- Opsi C: Kanan Bawah -->
+    <g transform="translate(310, 0)">
+        <rect x="0" y="0" width="130" height="100" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <rect x="40" y="25" width="50" height="50" fill="none" stroke="#94a3b8" stroke-width="1.5"/>
+        <circle cx="90" cy="75" r="6" fill="#059669"/>
+        <text x="12" y="24" font-size="14" font-weight="bold" fill="#6366f1">C</text>
+    </g>
+    <!-- Opsi D: Kanan Atas -->
+    <g transform="translate(465, 0)">
+        <rect x="0" y="0" width="130" height="100" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <rect x="40" y="25" width="50" height="50" fill="none" stroke="#94a3b8" stroke-width="1.5"/>
+        <circle cx="90" cy="25" r="6" fill="#059669"/>
+        <text x="12" y="24" font-size="14" font-weight="bold" fill="#6366f1">D</text>
+    </g>
+    <!-- Opsi E: Kiri Bawah -->
+    <g transform="translate(620, 0)">
+        <rect x="0" y="0" width="130" height="100" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <rect x="40" y="25" width="50" height="50" fill="none" stroke="#94a3b8" stroke-width="1.5"/>
+        <circle cx="40" cy="75" r="6" fill="#059669"/>
+        <text x="12" y="24" font-size="14" font-weight="bold" fill="#6366f1">E</text>
+    </g>
+    </g>
+</svg>

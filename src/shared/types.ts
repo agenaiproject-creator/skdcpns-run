@@ -1,0 +1,233 @@
+// Shared TypeScript interfaces antara Cloudflare Worker (Hono) dan React Client
+
+export type UserRole = 'admin' | 'user';
+
+export interface UserProfile {
+  id: number;
+  name: string;
+  email: string;
+  role: UserRole;
+  avatar_url?: string | null;
+  has_google?: boolean;
+}
+
+export interface CategoryItem {
+  id: number;
+  name: string;
+  description: string | null;
+  duration_minutes: number;
+  questions_count: number;
+}
+
+export type QuestionOption = string | { key?: string; value?: string; text?: string };
+
+export interface QuestionPublic {
+  id: number;
+  category_id?: number;
+  category_name?: string;
+  question_text: string;
+  image_url: string | null;
+  question_type: 'single' | 'multiple';
+  options: QuestionOption[];
+  points: number;
+}
+
+export interface QuestionFull extends QuestionPublic {
+  correct_answers: string[];
+  explanation: string | null;
+  created_at?: string;
+}
+
+export interface ExamAnswerItem {
+  id: number;
+  question_order: number;
+  selected_answers: string[];
+  is_doubtful: boolean;
+  is_correct?: boolean;
+  points_earned?: number;
+  question: QuestionPublic | QuestionFull;
+}
+
+export interface PracticeSessionInfo {
+  id: number;
+  category_name: string;
+  total_questions: number;
+  duration_minutes: number;
+  remaining_seconds: number;
+  started_at: string;
+}
+
+export interface PracticeReviewInfo {
+  id: number;
+  category_name: string;
+  total_questions: number;
+  correct_answers_count: number;
+  score: number;
+  started_at: string;
+  finished_at: string;
+  duration_taken: string;
+}
+
+export interface SimulationCatalogItem {
+  id: number;
+  title: string;
+  description: string | null;
+  duration_minutes: number;
+  has_token: boolean;
+  token?: string | null;
+  passing_score: number;
+  start_time: string | null;
+  end_time: string | null;
+  is_active?: boolean;
+  is_open: boolean;
+  randomize_questions?: boolean;
+  questions_count: number;
+  participants_count?: number;
+  creator_name?: string;
+  created_at?: string;
+  active_session_id?: number | null;
+  completed_session?: {
+    id: number;
+    score: number;
+    is_passed: boolean;
+    finished_at: string | null;
+  } | null;
+}
+
+export interface SimulationSessionInfo {
+  id: number;
+  simulation_title: string;
+  duration_minutes: number;
+  remaining_seconds: number;
+  total_questions: number;
+}
+
+export interface SimulationReviewInfo {
+  id: number;
+  simulation_title: string;
+  total_questions: number;
+  correct_answers_count: number;
+  score: number;
+  passing_score: number;
+  is_passed: boolean;
+  started_at: string;
+  finished_at: string;
+  duration_taken: string;
+}
+
+export interface LiveQuizQuestionItem {
+  id: number;
+  topic: string;
+  question_text: string;
+  image_url: string | null;
+  question_type: 'single' | 'multiple' | 'true_false';
+  options: { key: string; text: string }[];
+  correct_answers: string[];
+  time_limit: number;
+  explanation: string | null;
+  created_at?: string;
+}
+
+export type LiveQuizStatus = 'lobby' | 'question' | 'reveal' | 'leaderboard' | 'finished';
+
+export interface LiveQuizRoomSummary {
+  id: number;
+  title: string;
+  pin_code: string;
+  time_per_question: number;
+  status: LiveQuizStatus;
+  current_question_index: number;
+  questions_count: number;
+  participants_count: number;
+  host_name: string;
+  created_at?: string;
+  already_joined?: boolean;
+}
+
+export interface LiveQuizParticipantState {
+  id: number;
+  rank: number;
+  nickname: string;
+  avatar: string;
+  total_score: number;
+  current_streak: number;
+  max_streak: number;
+  correct_count: number;
+  is_me?: boolean;
+}
+
+export interface LiveQuizQuestionView {
+  id: number;
+  category_name: string;
+  question_text: string;
+  image_url: string | null;
+  question_type: 'single' | 'multiple' | 'true_false';
+  options: QuestionOption[];
+  correct_answers: string[];
+  explanation: string | null;
+}
+
+export interface LiveQuizHostState {
+  room: {
+    id: number;
+    title: string;
+    pin_code: string;
+    status: LiveQuizStatus;
+    time_per_question: number;
+    remaining_seconds: number;
+    current_question_index: number;
+    total_questions: number;
+    has_next_question: boolean;
+  };
+  participants: LiveQuizParticipantState[];
+  participants_count: number;
+  answered_count: number;
+  correct_this_round: number;
+  fastest_player: {
+    nickname: string;
+    avatar: string;
+    response_time_sec: number;
+    points_earned: number;
+  } | null;
+  option_distribution: Record<string, number>;
+  current_question: LiveQuizQuestionView | null;
+}
+
+export interface LiveQuizPlayerState {
+  room: {
+    id: number;
+    title: string;
+    pin_code: string;
+    status: LiveQuizStatus;
+    time_per_question: number;
+    remaining_seconds: number;
+    current_question_index: number;
+    total_questions: number;
+  };
+  me: {
+    id: number;
+    nickname: string;
+    avatar: string;
+    total_score: number;
+    current_streak: number;
+    max_streak: number;
+    correct_count: number;
+    rank: number;
+    total_players: number;
+    ahead_player: {
+      nickname: string;
+      score_diff: number;
+    } | null;
+  };
+  my_answer: {
+    has_answered: boolean;
+    selected_answers?: string[];
+    response_time_sec?: number;
+    is_correct?: boolean | null;
+    base_points?: number | null;
+    streak_bonus?: number | null;
+    points_earned?: number | null;
+  };
+  leaderboard: LiveQuizParticipantState[];
+  current_question: LiveQuizQuestionView | null;
+}

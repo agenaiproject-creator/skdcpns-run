@@ -1,0 +1,56 @@
+import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import type { UserProfile } from '../../shared/types';
+import { apiFetch } from '../lib/api';
+
+interface AuthContextValue {
+  user: UserProfile | null;
+  googleEnabled: boolean;
+  loading: boolean;
+  setUser: React.Dispatch<React.SetStateAction<UserProfile | null>>;
+  refreshAuth: () => Promise<void>;
+  logout: () => Promise<void>;
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [googleEnabled, setGoogleEnabled] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  const refreshAuth = useCallback(async () => {
+    try {
+      const res = await apiFetch<{ user: UserProfile | null; google_enabled: boolean }>('/api/auth/me');
+      setUser(res.user);
+      setGoogleEnabled(res.google_enabled);
+    } catch {
+      setUser(null);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshAuth();
+  }, [refreshAuth]);
+
+  const logout = useCallback(async () => {
+    try {
+      await apiFetch('/api/auth/logout', { method: 'POST' });
+    } finally {
+      setUser(null);
+    }
+  }, []);
+
+  return (
+    <AuthContext.Provider value={{ user, googleEnabled, loading, setUser, refreshAuth, logout }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be used inside AuthProvider');
+  return ctx;
+}

@@ -1,21 +1,45 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { apiFetch, ApiError } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import type { UserProfile } from '../../../shared/types';
 
+function getOAuthErrorMessage(code: string | null): string {
+  if (!code) return '';
+  if (code === 'restricted_account') {
+    return 'Akun ini tidak dapat masuk melalui halaman peserta.';
+  }
+  if (code === 'google_cancelled') {
+    return 'Login Google dibatalkan. Silakan coba lagi jika ingin masuk.';
+  }
+  if (code === 'google_unverified_email') {
+    return 'Email pada akun Google Anda belum terverifikasi.';
+  }
+  if (code === 'google_account_conflict') {
+    return 'Email ini sudah terhubung ke akun Google lain.';
+  }
+  if (code === 'google_not_configured') {
+    return 'Login Google belum dikonfigurasi. Silakan gunakan Email & Password.';
+  }
+  return 'Login Google gagal. Silakan coba lagi atau gunakan Email & Password.';
+}
+
 export default function Login() {
-  const { setUser, googleEnabled } = useAuth();
+  const { user, setUser, googleEnabled } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const oauthError = searchParams.get('error');
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState(
-    oauthError ? 'Login Google gagal atau belum dikonfigurasi. Silakan coba lagi atau gunakan Email & Password.' : ''
-  );
+  const [error, setError] = useState(getOAuthErrorMessage(oauthError));
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (user?.role === 'user') {
+      navigate('/latihan', { replace: true });
+    }
+  }, [user, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -27,7 +51,7 @@ export default function Login() {
         body: JSON.stringify({ email, password }),
       });
       setUser(res.user);
-      navigate(res.user.role === 'admin' ? '/admin/dashboard' : '/latihan');
+      navigate('/latihan', { replace: true });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Login gagal.');
     } finally {
@@ -38,11 +62,16 @@ export default function Login() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-indigo-950 via-slate-900 to-purple-950 flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl p-8 space-y-6">
-        <div className="text-center space-y-1">
-          <Link to="/" className="inline-flex items-center gap-2 font-black text-2xl text-indigo-700">
-            <span>⚡</span> SKD CBT & Live Quiz
-          </Link>
-          <p className="text-sm text-gray-500">Masuk untuk mulai berlatih atau bergabung ke Live Quiz</p>
+        <div className="text-center space-y-1.5">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-extrabold uppercase tracking-wider">
+            🎓 Portal Peserta
+          </div>
+          <div>
+            <Link to="/" className="inline-flex items-center gap-2 font-black text-2xl text-indigo-700">
+              <span>⚡</span> Login Peserta
+            </Link>
+          </div>
+          <p className="text-sm text-gray-500">Masuk untuk mulai latihan SKD, simulasi CAT, atau Live Quiz</p>
         </div>
 
         {error && (
@@ -110,16 +139,10 @@ export default function Login() {
         </form>
 
         <div className="text-center text-sm text-gray-600">
-          Belum punya akun?{' '}
+          Belum punya akun peserta?{' '}
           <Link to="/register" className="font-bold text-indigo-600 hover:underline">
             Daftar di sini
           </Link>
-        </div>
-
-        <div className="p-3 rounded-xl bg-indigo-50 border border-indigo-100 text-xs text-indigo-800 space-y-1">
-          <div className="font-bold">Akun Demo Lokal:</div>
-          <div>Admin: <code className="font-mono">admin@skdcpns.test</code> / <code className="font-mono">password123</code></div>
-          <div>Peserta: <code className="font-mono">peserta@skdcpns.test</code> / <code className="font-mono">password123</code></div>
         </div>
       </div>
     </div>

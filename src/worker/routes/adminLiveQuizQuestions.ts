@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import type { AppHonoEnv } from '../env';
 import { requireAdmin } from '../middleware/auth';
 import { safeJsonParse } from '../lib/json';
+import { isSafeImageUrl } from '../lib/security';
 
 const adminLiveQuizQuestionsRoutes = new Hono<AppHonoEnv>();
 adminLiveQuizQuestionsRoutes.use('*', requireAdmin);
@@ -84,6 +85,9 @@ adminLiveQuizQuestionsRoutes.post('/admin/live-quiz-questions', async (c) => {
   if (!Array.isArray(body.correct_answers) || body.correct_answers.length < 1) {
     return c.json({ error: 'Pilih minimal 1 kunci jawaban benar.' }, 422);
   }
+  if (!isSafeImageUrl(body.image_url)) {
+    return c.json({ error: 'URL gambar tidak valid. Gunakan https://, path /..., atau data:image/.' }, 422);
+  }
 
   const inserted = await c.env.DB.prepare(
     `INSERT INTO live_quiz_questions (topic, question_text, image_url, question_type, options, correct_answers, time_limit, explanation, created_by)
@@ -142,6 +146,9 @@ adminLiveQuizQuestionsRoutes.put('/admin/live-quiz-questions/:id', async (c) => 
 
   if (!body.topic?.trim() || !body.question_text?.trim() || !Array.isArray(body.options) || body.options.length < 2) {
     return c.json({ error: 'Data soal Kahoot tidak lengkap.' }, 422);
+  }
+  if (!isSafeImageUrl(body.image_url)) {
+    return c.json({ error: 'URL gambar tidak valid. Gunakan https://, path /..., atau data:image/.' }, 422);
   }
 
   await c.env.DB.prepare(

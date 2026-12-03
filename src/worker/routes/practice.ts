@@ -2,7 +2,10 @@ import { Hono } from 'hono';
 import type { AppHonoEnv } from '../env';
 import { requireAuth } from '../middleware/auth';
 import { calculateCbtPoints } from '../../shared/scoring';
+import { stripOptionPoints } from '../../shared/skd';
+import type { QuestionOption } from '../../shared/types';
 import { formatDateId, formatDurationMinutes, safeJsonParse, shuffleArray } from '../lib/json';
+import { sanitizeSelectedAnswers } from '../lib/security';
 
 const practiceRoutes = new Hono<AppHonoEnv>();
 practiceRoutes.use('*', requireAuth);
@@ -10,7 +13,7 @@ practiceRoutes.use('*', requireAuth);
 export async function finalizeExamSession(db: D1Database, sessionId: number): Promise<void> {
   const answersRes = await db
     .prepare(
-      `SELECT ea.id, ea.selected_answers, q.correct_answers, q.points
+      `SELECT ea.id, ea.selected_answers, q.options, q.correct_answers, q.points
        FROM exam_answers ea
        JOIN questions q ON q.id = ea.question_id
        WHERE ea.exam_session_id = ?`
@@ -19,6 +22,7 @@ export async function finalizeExamSession(db: D1Database, sessionId: number): Pr
     .all<{
       id: number;
       selected_answers: string | null;
+      options: string;
       correct_answers: string;
       points: number;
     }>();
@@ -30,10 +34,11 @@ export async function finalizeExamSession(db: D1Database, sessionId: number): Pr
   for (const row of answersRes.results || []) {
     const selected = safeJsonParse<string[]>(row.selected_answers, []);
     const correct = safeJsonParse<string[]>(row.correct_answers, []);
-    const { isCorrect, pointsEarned } = calculateCbtPoints(selected, correct, row.points);
+    const options = safeJsonParse<QuestionOption[]>(row.options, []);
+    const { isCorrect, pointsEarned } = calculateCbtPoints(selected, correct, row.points, options);
+    totalScore += pointsEarned;
     if (isCorrect) {
       correctCount++;
-      totalScore += pointsEarned;
     }
     stmts.push(
       db
@@ -288,7 +293,7 @@ practiceRoutes.get('/practice/:sessionId', async (c) => {
         question_text: a.question_text,
         image_url: a.image_url,
         question_type: a.question_type,
-        options: safeJsonParse(a.options, []),
+        options: stripOptionPoints(safeJsonParse<QuestionOption[]>(a.options, [])),
         points: a.points,
       },
     })),
@@ -299,14 +304,31 @@ practiceRoutes.get('/practice/:sessionId', async (c) => {
 practiceRoutes.post('/practice/:sessionId/answer', async (c) => {
   const user = c.get('user');
   const sessionId = Number(c.req.param('sessionId'));
-  const body = await c.req.json<{ answer_id?: number; selected_answers?: string[]; is_doubtful?: boolean }>();
+  const body = await c.req.json<{ answer_id?: number; selected_answers?: unknown; is_doubtful?: boolean }>();
 
-  const session = await c.env.DB.prepare('SELECT id, user_id, status FROM exam_sessions WHERE id = ?')
+  const session = await c.env.DB.prepare(
+    'SELECT id, user_id, status, started_at, duration_minutes FROM exam_sessions WHERE id = ?'
+  )
     .bind(sessionId)
-    .first<{ id: number; user_id: number; status: string }>();
+    .first<{ id: number; user_id: number; status: string; started_at: string; duration_minutes: number }>();
 
   if (!session || session.user_id !== user.id || session.status !== 'in_progress') {
     return c.json({ error: 'Sesi tidak valid.' }, 403);
+  }
+
+  const expiresAt = new Date(session.started_at).getTime() + session.duration_minutes * 60_000;
+  if (Date.now() >= expiresAt) {
+    await finalizeExamSession(c.env.DB, session.id);
+    return c.json({ error: 'Waktu ujian telah habis. Jawaban tidak dapat diubah lagi.', expired: true }, 403);
+  }
+
+  let sanitizedSelected: string[] | undefined;
+  if (body.selected_answers !== undefined) {
+    const parsed = sanitizeSelectedAnswers(body.selected_answers);
+    if (parsed === null) {
+      return c.json({ error: 'Format jawaban tidak valid.' }, 422);
+    }
+    sanitizedSelected = parsed;
   }
 
   const answer = await c.env.DB.prepare(
@@ -320,8 +342,8 @@ practiceRoutes.post('/practice/:sessionId/answer', async (c) => {
   }
 
   const nextSelected =
-    body.selected_answers !== undefined
-      ? JSON.stringify(body.selected_answers)
+    sanitizedSelected !== undefined
+      ? JSON.stringify(sanitizedSelected)
       : answer.selected_answers;
   const nextDoubtful = body.is_doubtful !== undefined ? (body.is_doubtful ? 1 : 0) : answer.is_doubtful;
 

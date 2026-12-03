@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 
 import Welcome from './pages/Welcome';
 import Login from './pages/Auth/Login';
+import AdminLogin from './pages/Auth/AdminLogin';
 import Register from './pages/Auth/Register';
 import ProfileEdit from './pages/Profile/Edit';
 
@@ -40,7 +41,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 function AdminRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   if (loading) return <div className="min-h-screen flex items-center justify-center font-bold text-gray-500">Memuat...</div>;
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <Navigate to="/" replace />;
   if (user.role !== 'admin') return <Navigate to="/latihan" replace />;
   return <>{children}</>;
 }
@@ -59,6 +60,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Welcome />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/kendali-7m9q2x" element={<AdminLogin />} />
           <Route path="/register" element={<Register />} />
           <Route path="/dashboard" element={<DashboardRedirect />} />
 

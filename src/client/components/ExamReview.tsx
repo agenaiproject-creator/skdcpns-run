@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import AuthenticatedLayout from '../layouts/AuthenticatedLayout';
+import { hasWeightedOptionPoints } from '../../shared/skd';
 import type { ExamAnswerItem, QuestionFull, QuestionOption } from '../../shared/types';
 
 interface ExamReviewProps {
@@ -133,22 +134,38 @@ export default function ExamReview({
             const q = ans.question as QuestionFull;
             const correctList = (q.correct_answers || []).map(String);
             const selectedList = (ans.selected_answers || []).map(String);
+            const isWeightedTkp = hasWeightedOptionPoints(q.options);
+            const earned = ans.points_earned ?? 0;
 
             return (
               <div
                 key={ans.id}
                 className={`bg-white rounded-2xl shadow-sm border-2 p-6 space-y-4 ${
-                  ans.is_correct ? 'border-emerald-200' : 'border-rose-200'
+                  ans.is_correct
+                    ? 'border-emerald-200'
+                    : isWeightedTkp && earned > 0
+                      ? 'border-amber-200'
+                      : 'border-rose-200'
                 }`}
               >
                 <div className="flex items-center justify-between">
                   <span className="font-black text-sm text-gray-800">Soal #{ans.question_order}</span>
                   <span
                     className={`px-3 py-1 rounded-full text-xs font-extrabold ${
-                      ans.is_correct ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                      ans.is_correct
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : isWeightedTkp && earned > 0
+                          ? 'bg-amber-100 text-amber-800'
+                          : 'bg-rose-100 text-rose-800'
                     }`}
                   >
-                    {ans.is_correct ? `✅ Benar (+${ans.points_earned} pts)` : '❌ Salah (0 pts)'}
+                    {isWeightedTkp
+                      ? earned > 0
+                        ? `⭐ Skor TKP (+${earned} / 5 pts)`
+                        : '❌ Kosong (0 pts)'
+                      : ans.is_correct
+                        ? `✅ Benar (+${earned} pts)`
+                        : '❌ Salah / Kosong (0 pts)'}
                   </span>
                 </div>
 
@@ -164,20 +181,39 @@ export default function ExamReview({
                   {q.options.map((opt, idx) => {
                     const val = getOptionValue(opt);
                     const text = getOptionText(opt);
-                    const isCorr = correctList.includes(val);
+                    const optPoints =
+                      typeof opt === 'object' && opt !== null && typeof opt.points === 'number'
+                        ? opt.points
+                        : null;
+                    const isCorr = isWeightedTkp ? optPoints === 5 : correctList.includes(val);
                     const isSel = selectedList.includes(val);
 
                     let cls = 'bg-gray-50 border-gray-200 text-gray-700';
                     if (isCorr) cls = 'bg-emerald-50 border-emerald-500 text-emerald-900 font-bold';
+                    else if (isSel && isWeightedTkp) cls = 'bg-amber-50 border-amber-400 text-amber-900 font-bold';
                     else if (isSel && !isCorr) cls = 'bg-rose-50 border-rose-500 text-rose-900 font-bold';
 
                     return (
-                      <div key={idx} className={`p-3 rounded-xl border text-sm flex items-center justify-between ${cls}`}>
+                      <div key={idx} className={`p-3 rounded-xl border text-sm flex items-center justify-between gap-2 ${cls}`}>
                         <span>
                           <strong>{String.fromCharCode(65 + idx)}.</strong> {text}
                         </span>
-                        <span className="text-xs font-black">
-                          {isCorr && '✓ Kunci'} {isSel && !isCorr && '✗ Pilihan Anda'}
+                        <span className="text-xs font-black shrink-0 flex items-center gap-1.5">
+                          {optPoints !== null && (
+                            <span className="px-2 py-0.5 rounded-md bg-white/80 border text-gray-700">
+                              {optPoints} poin
+                            </span>
+                          )}
+                          {isWeightedTkp ? (
+                            <>
+                              {isCorr && '★ Tertinggi'}
+                              {isSel && ' • Pilihan Anda'}
+                            </>
+                          ) : (
+                            <>
+                              {isCorr && '✓ Kunci'} {isSel && !isCorr && '✗ Pilihan Anda'}
+                            </>
+                          )}
                         </span>
                       </div>
                     );

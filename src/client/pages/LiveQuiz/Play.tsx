@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { apiFetch, buildWsUrl } from '../../lib/api';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { apiFetch, ApiError, buildWsUrl } from '../../lib/api';
 import type { LiveQuizPlayerState, QuestionOption } from '../../../shared/types';
 
 const KAHOOT_STYLES = [
@@ -45,6 +45,7 @@ const playPlayerSound = (type: 'lock' | 'correct' | 'wrong') => {
 
 export default function LiveQuizPlay() {
   const { roomId } = useParams();
+  const navigate = useNavigate();
   const [gameState, setGameState] = useState<LiveQuizPlayerState | null>(null);
   const [localRemaining, setLocalRemaining] = useState(0);
   const [multiSelected, setMultiSelected] = useState<string[]>([]);
@@ -75,9 +76,19 @@ export default function LiveQuizPlay() {
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
     let pingTimer: ReturnType<typeof setInterval> | null = null;
 
-    apiFetch<LiveQuizPlayerState>(`/api/live-quiz/${roomId}/state`).then((s) => {
-      if (alive) applyState(s);
-    });
+    apiFetch<LiveQuizPlayerState>(`/api/live-quiz/${roomId}/state`)
+      .then((s) => {
+        if (alive) {
+          applyState(s);
+          connect();
+        }
+      })
+      .catch((err) => {
+        if (!alive) return;
+        if (err instanceof ApiError && (err.status === 403 || err.status === 404)) {
+          navigate('/live-quiz', { replace: true });
+        }
+      });
 
     const connect = () => {
       if (!alive) return;
@@ -105,15 +116,13 @@ export default function LiveQuizPlay() {
       };
     };
 
-    connect();
-
     return () => {
       alive = false;
       if (pingTimer) clearInterval(pingTimer);
       if (reconnectTimer) clearTimeout(reconnectTimer);
       ws?.close();
     };
-  }, [roomId]);
+  }, [roomId, navigate]);
 
   // Countdown lokal mulus tiap 1 detik
   useEffect(() => {

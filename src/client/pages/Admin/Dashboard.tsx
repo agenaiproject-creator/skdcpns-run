@@ -32,11 +32,11 @@ export default function AdminDashboard() {
                 <div className="w-12 h-12 bg-purple-600 text-white rounded-xl flex items-center justify-center mx-auto mb-3 text-xl">
                   🎯
                 </div>
-                <h4 className="font-bold text-purple-900 text-lg">Ujian Simulasi</h4>
-                <p className="text-xs text-gray-500 mt-1 mb-4">Buat paket tryout simulasi, atur durasi, token & passing grade.</p>
+                <h4 className="font-bold text-purple-900 text-lg">Paket Try Out</h4>
+                <p className="text-xs text-gray-500 mt-1 mb-4">Buat paket try out SKD, tampilkan di Landing Page, atur token & passing grade.</p>
               </div>
               <Link to="/admin/simulations" className="w-full inline-block px-4 py-2.5 bg-purple-600 text-white text-sm font-bold rounded-xl hover:bg-purple-700">
-                Kelola Simulasi
+                Kelola Paket Try Out
               </Link>
             </div>
 

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import AuthenticatedLayout from '../../../layouts/AuthenticatedLayout';
 import { apiFetch } from '../../../lib/api';
+import { detectSkdSubtest, hasWeightedOptionPoints } from '../../../../shared/skd';
 import type { CategoryItem, QuestionFull } from '../../../../shared/types';
 
 export default function AdminQuestionsIndex() {
@@ -100,7 +101,7 @@ export default function AdminQuestionsIndex() {
                     <td className="py-3 px-4 font-mono text-xs text-gray-400">#{q.id}</td>
                     <td className="py-3 px-4">
                       <span className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-bold text-xs">
-                        {q.category_name}
+                        [{detectSkdSubtest(q.category_name)}] {q.category_name}
                       </span>
                     </td>
                     <td className="py-3 px-4 max-w-md">
@@ -108,9 +109,15 @@ export default function AdminQuestionsIndex() {
                       {q.image_url && <span className="text-[11px] text-emerald-600 font-bold">🖼️ Ada Gambar</span>}
                     </td>
                     <td className="py-3 px-4 text-center text-xs font-bold">
-                      {q.question_type === 'multiple' ? '☑️ Multiple' : '🎯 Single'}
+                      {hasWeightedOptionPoints(q.options)
+                        ? '📊 Skala 1–5'
+                        : q.question_type === 'multiple'
+                          ? '☑️ Multiple'
+                          : '🎯 Single'}
                     </td>
-                    <td className="py-3 px-4 text-center font-bold">{q.points}</td>
+                    <td className="py-3 px-4 text-center font-bold">
+                      {hasWeightedOptionPoints(q.options) ? '1–5' : `${q.points}`}
+                    </td>
                     <td className="py-3 px-4 text-right whitespace-nowrap space-x-2">
                       <Link to={`/admin/questions/${q.id}/edit`} className="text-indigo-600 font-bold text-xs hover:underline">
                         Edit

@@ -26,6 +26,11 @@ export async function createSession(c: Context<AppHonoEnv>, userId: number): Pro
   const tokenHash = await sha256Hex(rawToken);
   const expiresAt = new Date(Date.now() + SESSION_TTL_SECONDS * 1000).toISOString();
 
+  // Pembersihan oportunistik session yang sudah kedaluwarsa
+  if (Math.random() < 0.05) {
+    c.env.DB.prepare('DELETE FROM sessions WHERE expires_at <= ?').bind(new Date().toISOString()).run().catch(() => {});
+  }
+
   await c.env.DB.prepare('INSERT INTO sessions (id, user_id, expires_at) VALUES (?, ?, ?)')
     .bind(tokenHash, userId, expiresAt)
     .run();

@@ -31,12 +31,13 @@ export default function AuthenticatedLayout({ header, children }: Props) {
         : 'border-transparent text-gray-600 hover:text-gray-800 hover:bg-gray-50'
     }`;
 
-  const handleLogout = async () => {
-    await logout();
-    navigate('/login');
-  };
-
   const isAdmin = user?.role === 'admin';
+
+  const handleLogout = async () => {
+    const target = isAdmin ? '/kendali-7m9q2x' : '/login';
+    await logout();
+    navigate(target);
+  };
 
   return (
     <div className="min-h-screen bg-gray-100">
@@ -67,7 +68,7 @@ export default function AuthenticatedLayout({ header, children }: Props) {
                       Bank Soal CBT
                     </Link>
                     <Link to="/admin/simulations" className={navClass(isActive('/admin/simulations'))}>
-                      Ujian Simulasi
+                      🎯 Paket Try Out
                     </Link>
                     <Link
                       to="/admin/live-quiz-questions"
@@ -160,7 +161,7 @@ export default function AuthenticatedLayout({ header, children }: Props) {
                   Bank Soal CBT
                 </Link>
                 <Link to="/admin/simulations" onClick={() => setMobileOpen(false)} className={mobileClass(isActive('/admin/simulations'))}>
-                  Ujian Simulasi
+                  🎯 Paket Try Out
                 </Link>
                 <Link to="/admin/live-quiz-questions" onClick={() => setMobileOpen(false)} className={mobileClass(isActive('/admin/live-quiz-questions'))}>
                   🎨 Bank Soal Kahoot

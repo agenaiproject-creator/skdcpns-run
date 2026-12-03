@@ -19,7 +19,7 @@ export interface CategoryItem {
   questions_count: number;
 }
 
-export type QuestionOption = string | { key?: string; value?: string; text?: string };
+export type QuestionOption = string | { key?: string; value?: string; text?: string; points?: number };
 
 export interface QuestionPublic {
   id: number;
@@ -68,21 +68,33 @@ export interface PracticeReviewInfo {
   duration_taken: string;
 }
 
+export interface TryoutCategoryBreakdown {
+  name: string;
+  count: number;
+}
+
 export interface SimulationCatalogItem {
   id: number;
   title: string;
   description: string | null;
+  badge?: string | null;
+  price_label?: string;
+  show_on_landing?: boolean;
+  display_order?: number;
   duration_minutes: number;
   has_token: boolean;
   token?: string | null;
   passing_score: number;
   start_time: string | null;
   end_time: string | null;
+  start_time_raw?: string | null;
+  end_time_raw?: string | null;
   is_active?: boolean;
   is_open: boolean;
   randomize_questions?: boolean;
   questions_count: number;
   participants_count?: number;
+  categories_summary?: TryoutCategoryBreakdown[];
   creator_name?: string;
   created_at?: string;
   active_session_id?: number | null;
@@ -92,6 +104,15 @@ export interface SimulationCatalogItem {
     is_passed: boolean;
     finished_at: string | null;
   } | null;
+}
+
+export interface PublicTryoutsResponse {
+  packages: SimulationCatalogItem[];
+  stats: {
+    total_questions: number;
+    total_packages: number;
+    total_participants: number;
+  };
 }
 
 export interface SimulationSessionInfo {

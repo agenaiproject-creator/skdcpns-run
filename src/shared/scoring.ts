@@ -1,5 +1,11 @@
+import type { QuestionOption } from './types';
+import { getOptionIdentifier, hasWeightedOptionPoints } from './skd';
+
 /**
- * Pure scoring functions — identik dengan logika Laravel CBT, Simulasi, dan Live Quiz (Kahoot).
+ * Pure scoring functions — mendukung skala resmi SKD CPNS:
+ * - TWK / TIU: Benar = 5 poin, Salah / Kosong = 0 poin
+ * - TKP: Setiap opsi bernilai 1–5 poin, Kosong = 0 poin
+ * serta Live Quiz (Kahoot).
  */
 
 export function normalizeAnswers(answers: unknown): string[] {
@@ -17,10 +23,33 @@ export function isAnswerCorrect(selected: unknown, correct: unknown): boolean {
 export function calculateCbtPoints(
   selected: unknown,
   correct: unknown,
-  questionPoints: number | null | undefined
+  questionPoints: number | null | undefined,
+  options?: QuestionOption[] | null
 ): { isCorrect: boolean; pointsEarned: number } {
-  const ok = isAnswerCorrect(selected, correct);
-  const pts = questionPoints && questionPoints > 0 ? questionPoints : 10;
+  const selectedArr = Array.isArray(selected) ? selected.map((v) => String(v)) : [];
+
+  // Mode TKP berbobot 1–5 poin per opsi
+  if (hasWeightedOptionPoints(options)) {
+    if (selectedArr.length === 0) {
+      return { isCorrect: false, pointsEarned: 0 };
+    }
+    const chosenVal = selectedArr[0];
+    const weightedOpts = (options || []).filter(
+      (opt): opt is { key?: string; value?: string; text?: string; points: number } =>
+        typeof opt === 'object' && opt !== null && typeof opt.points === 'number'
+    );
+    const maxPts = weightedOpts.reduce((m, o) => Math.max(m, o.points), 5);
+    const matched = weightedOpts.find((o) => getOptionIdentifier(o) === chosenVal);
+    const pts = matched ? Math.max(0, Math.min(5, Math.round(matched.points))) : 0;
+    return {
+      isCorrect: pts > 0 && pts >= maxPts,
+      pointsEarned: pts,
+    };
+  }
+
+  // Mode TWK / TIU standar (Benar = 5 poin, Salah/Kosong = 0 poin)
+  const ok = isAnswerCorrect(selectedArr, correct);
+  const pts = questionPoints && questionPoints > 0 ? questionPoints : 5;
   return {
     isCorrect: ok,
     pointsEarned: ok ? pts : 0,

@@ -2,7 +2,10 @@ import { Hono } from 'hono';
 import type { AppHonoEnv } from '../env';
 import { requireAuth } from '../middleware/auth';
 import { finalizeExamSession } from './practice';
+import { stripOptionPoints } from '../../shared/skd';
+import type { QuestionOption } from '../../shared/types';
 import { formatDateId, formatDurationMinutes, safeJsonParse, shuffleArray } from '../lib/json';
+import { checkRateLimit, constantTimeEqual, resetRateLimit, sanitizeSelectedAnswers } from '../lib/security';
 
 const simulationRoutes = new Hono<AppHonoEnv>();
 simulationRoutes.use('*', requireAuth);
@@ -29,11 +32,13 @@ simulationRoutes.get('/simulations', async (c) => {
      LEFT JOIN simulation_questions sq ON sq.simulation_id = s.id
      WHERE s.is_active = 1
      GROUP BY s.id
-     ORDER BY s.id DESC`
+     ORDER BY s.display_order ASC, s.id DESC`
   ).all<{
     id: number;
     title: string;
     description: string | null;
+    badge: string | null;
+    price_label: string | null;
     duration_minutes: number;
     token: string | null;
     passing_score: number;
@@ -75,6 +80,8 @@ simulationRoutes.get('/simulations', async (c) => {
       id: sim.id,
       title: sim.title,
       description: sim.description,
+      badge: sim.badge,
+      price_label: sim.price_label || 'Gratis',
       duration_minutes: sim.duration_minutes,
       has_token: Boolean(sim.token),
       passing_score: sim.passing_score,
@@ -152,13 +159,21 @@ simulationRoutes.post('/simulations/start/:simulationId', async (c) => {
   }
 
   if (sim.token) {
+    const tokenRlKey = `sim_token:${user.id}:${sim.id}`;
+    const rl = await checkRateLimit(c.env.DB, tokenRlKey, 10, 600);
+    if (!rl.allowed) {
+      c.header('Retry-After', String(rl.retryAfterSeconds));
+      return c.json({ error: 'Terlalu banyak percobaan token ujian. Coba lagi beberapa menit lagi.' }, 429);
+    }
+
     const submitted = (body.token || '').trim().toUpperCase();
     if (!submitted) {
       return c.json({ error: 'Token ujian wajib diisi untuk memulai simulasi ini.' }, 422);
     }
-    if (submitted !== sim.token.toUpperCase()) {
+    if (!constantTimeEqual(submitted, sim.token.toUpperCase())) {
       return c.json({ error: 'Token ujian tidak valid. Pastikan token yang Anda masukkan benar.' }, 422);
     }
+    await resetRateLimit(c.env.DB, tokenRlKey);
   }
 
   const active = await c.env.DB.prepare(
@@ -294,7 +309,7 @@ simulationRoutes.get('/simulations/:sessionId', async (c) => {
         question_text: a.question_text,
         image_url: a.image_url,
         question_type: a.question_type,
-        options: safeJsonParse(a.options, []),
+        options: stripOptionPoints(safeJsonParse<QuestionOption[]>(a.options, [])),
         points: a.points,
       },
     })),
@@ -305,14 +320,31 @@ simulationRoutes.get('/simulations/:sessionId', async (c) => {
 simulationRoutes.post('/simulations/:sessionId/answer', async (c) => {
   const user = c.get('user');
   const sessionId = Number(c.req.param('sessionId'));
-  const body = await c.req.json<{ answer_id?: number; selected_answers?: string[]; is_doubtful?: boolean }>();
+  const body = await c.req.json<{ answer_id?: number; selected_answers?: unknown; is_doubtful?: boolean }>();
 
-  const session = await c.env.DB.prepare('SELECT id, user_id, status FROM exam_sessions WHERE id = ?')
+  const session = await c.env.DB.prepare(
+    'SELECT id, user_id, status, started_at, duration_minutes FROM exam_sessions WHERE id = ?'
+  )
     .bind(sessionId)
-    .first<{ id: number; user_id: number; status: string }>();
+    .first<{ id: number; user_id: number; status: string; started_at: string; duration_minutes: number }>();
 
   if (!session || session.user_id !== user.id || session.status !== 'in_progress') {
     return c.json({ error: 'Sesi tidak valid.' }, 403);
+  }
+
+  const expiresAt = new Date(session.started_at).getTime() + session.duration_minutes * 60_000;
+  if (Date.now() >= expiresAt) {
+    await finalizeExamSession(c.env.DB, session.id);
+    return c.json({ error: 'Waktu simulasi telah habis. Jawaban tidak dapat diubah lagi.', expired: true }, 403);
+  }
+
+  let sanitizedSelected: string[] | undefined;
+  if (body.selected_answers !== undefined) {
+    const parsed = sanitizeSelectedAnswers(body.selected_answers);
+    if (parsed === null) {
+      return c.json({ error: 'Format jawaban tidak valid.' }, 422);
+    }
+    sanitizedSelected = parsed;
   }
 
   const answer = await c.env.DB.prepare(
@@ -326,8 +358,8 @@ simulationRoutes.post('/simulations/:sessionId/answer', async (c) => {
   }
 
   const nextSelected =
-    body.selected_answers !== undefined
-      ? JSON.stringify(body.selected_answers)
+    sanitizedSelected !== undefined
+      ? JSON.stringify(sanitizedSelected)
       : answer.selected_answers;
   const nextDoubtful = body.is_doubtful !== undefined ? (body.is_doubtful ? 1 : 0) : answer.is_doubtful;
 

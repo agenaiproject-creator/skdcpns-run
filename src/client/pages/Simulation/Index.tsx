@@ -83,14 +83,28 @@ export default function SimulationIndex() {
               >
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="px-3 py-1 rounded-full bg-purple-100 text-purple-800 text-xs font-extrabold">
-                      📝 {sim.questions_count} Soal • ⏱️ {sim.duration_minutes} Menit
-                    </span>
-                    {sim.has_token && (
-                      <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
-                        🔑 Wajib Token
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {sim.badge && (
+                        <span className="px-2.5 py-1 rounded-full bg-fuchsia-100 text-fuchsia-800 text-xs font-black uppercase">
+                          ★ {sim.badge}
+                        </span>
+                      )}
+                      <span className="px-3 py-1 rounded-full bg-purple-100 text-purple-800 text-xs font-extrabold">
+                        📝 {sim.questions_count} Soal • ⏱️ {sim.duration_minutes} Menit
                       </span>
-                    )}
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      {sim.price_label && (
+                        <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">
+                          {sim.price_label}
+                        </span>
+                      )}
+                      {sim.has_token && (
+                        <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
+                          🔑 Wajib Token
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   <h3 className="text-xl font-black text-gray-900">{sim.title}</h3>

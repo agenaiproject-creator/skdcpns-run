@@ -13,11 +13,15 @@ adminSimulationsRoutes.get('/admin/simulations', async (c) => {
             (SELECT COUNT(*) FROM exam_sessions es WHERE es.simulation_id = s.id) AS participants_count
      FROM simulations s
      LEFT JOIN users u ON u.id = s.created_by
-     ORDER BY s.id DESC`
+     ORDER BY s.display_order ASC, s.id DESC`
   ).all<{
     id: number;
     title: string;
     description: string | null;
+    badge: string | null;
+    price_label: string | null;
+    show_on_landing: number;
+    display_order: number;
     duration_minutes: number;
     token: string | null;
     passing_score: number;
@@ -36,6 +40,10 @@ adminSimulationsRoutes.get('/admin/simulations', async (c) => {
       id: s.id,
       title: s.title,
       description: s.description,
+      badge: s.badge,
+      price_label: s.price_label || 'Gratis',
+      show_on_landing: Boolean(s.show_on_landing),
+      display_order: s.display_order ?? 0,
       duration_minutes: s.duration_minutes,
       token: s.token,
       has_token: Boolean(s.token),
@@ -81,6 +89,10 @@ adminSimulationsRoutes.post('/admin/simulations', async (c) => {
   const body = await c.req.json<{
     title?: string;
     description?: string;
+    badge?: string | null;
+    price_label?: string | null;
+    show_on_landing?: boolean;
+    display_order?: number;
     duration_minutes?: number;
     token?: string;
     passing_score?: number;
@@ -94,7 +106,7 @@ adminSimulationsRoutes.post('/admin/simulations', async (c) => {
   }>();
 
   if (!body.title?.trim()) {
-    return c.json({ error: 'Judul simulasi wajib diisi.' }, 422);
+    return c.json({ error: 'Judul paket try out wajib diisi.' }, 422);
   }
 
   let selectedIds: number[] = [];
@@ -115,18 +127,27 @@ adminSimulationsRoutes.post('/admin/simulations', async (c) => {
 
   selectedIds = Array.from(new Set(selectedIds));
   if (selectedIds.length === 0) {
-    return c.json({ error: 'Pilih minimal satu soal untuk ujian simulasi.' }, 422);
+    return c.json({ error: 'Pilih minimal satu soal untuk paket try out.' }, 422);
   }
 
+  const badge = body.badge?.trim() ? body.badge.trim().slice(0, 30) : null;
+  const priceLabel = body.price_label?.trim() ? body.price_label.trim().slice(0, 40) : 'Gratis';
+  const showOnLanding = body.show_on_landing === false ? 0 : 1;
+  const displayOrder = Number.isFinite(Number(body.display_order)) ? Number(body.display_order) : 0;
+
   const inserted = await c.env.DB.prepare(
-    `INSERT INTO simulations (title, description, duration_minutes, token, passing_score, start_time, end_time, is_active, randomize_questions, created_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`
+    `INSERT INTO simulations (title, description, badge, price_label, show_on_landing, display_order, duration_minutes, token, passing_score, start_time, end_time, is_active, randomize_questions, created_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`
   )
     .bind(
-      body.title.trim(),
-      body.description || null,
+      body.title.trim().slice(0, 160),
+      body.description?.trim() || null,
+      badge,
+      priceLabel,
+      showOnLanding,
+      displayOrder,
       Number(body.duration_minutes) || 90,
-      body.token?.trim() ? body.token.trim().toUpperCase() : null,
+      body.token?.trim() ? body.token.trim().toUpperCase().slice(0, 40) : null,
       Number(body.passing_score) || 0,
       body.start_time || null,
       body.end_time || null,
@@ -165,6 +186,10 @@ adminSimulationsRoutes.get('/admin/simulations/:id', async (c) => {
       id: number;
       title: string;
       description: string | null;
+      badge: string | null;
+      price_label: string | null;
+      show_on_landing: number;
+      display_order: number;
       duration_minutes: number;
       token: string | null;
       passing_score: number;
@@ -206,6 +231,12 @@ adminSimulationsRoutes.get('/admin/simulations/:id', async (c) => {
   return c.json({
     simulation: {
       ...sim,
+      badge: sim.badge,
+      price_label: sim.price_label || 'Gratis',
+      show_on_landing: Boolean(sim.show_on_landing),
+      display_order: sim.display_order ?? 0,
+      start_time_raw: sim.start_time,
+      end_time_raw: sim.end_time,
       is_active: Boolean(sim.is_active),
       randomize_questions: Boolean(sim.randomize_questions),
       creator_name: sim.creator_name || 'Admin',
@@ -231,6 +262,10 @@ adminSimulationsRoutes.put('/admin/simulations/:id', async (c) => {
   const body = await c.req.json<{
     title?: string;
     description?: string;
+    badge?: string | null;
+    price_label?: string | null;
+    show_on_landing?: boolean;
+    display_order?: number;
     duration_minutes?: number;
     token?: string;
     passing_score?: number;
@@ -245,16 +280,25 @@ adminSimulationsRoutes.put('/admin/simulations/:id', async (c) => {
     return c.json({ error: 'Judul dan minimal 1 soal wajib diisi.' }, 422);
   }
 
+  const badge = body.badge?.trim() ? body.badge.trim().slice(0, 30) : null;
+  const priceLabel = body.price_label?.trim() ? body.price_label.trim().slice(0, 40) : 'Gratis';
+  const showOnLanding = body.show_on_landing === false ? 0 : 1;
+  const displayOrder = Number.isFinite(Number(body.display_order)) ? Number(body.display_order) : 0;
+
   await c.env.DB.prepare(
     `UPDATE simulations
-     SET title = ?, description = ?, duration_minutes = ?, token = ?, passing_score = ?, start_time = ?, end_time = ?, is_active = ?, randomize_questions = ?, updated_at = datetime('now')
+     SET title = ?, description = ?, badge = ?, price_label = ?, show_on_landing = ?, display_order = ?, duration_minutes = ?, token = ?, passing_score = ?, start_time = ?, end_time = ?, is_active = ?, randomize_questions = ?, updated_at = datetime('now')
      WHERE id = ?`
   )
     .bind(
-      body.title.trim(),
-      body.description || null,
+      body.title.trim().slice(0, 160),
+      body.description?.trim() || null,
+      badge,
+      priceLabel,
+      showOnLanding,
+      displayOrder,
       Number(body.duration_minutes) || 90,
-      body.token?.trim() ? body.token.trim().toUpperCase() : null,
+      body.token?.trim() ? body.token.trim().toUpperCase().slice(0, 40) : null,
       Number(body.passing_score) || 0,
       body.start_time || null,
       body.end_time || null,
@@ -284,6 +328,16 @@ adminSimulationsRoutes.post('/admin/simulations/:id/toggle-active', async (c) =>
   const id = Number(c.req.param('id'));
   await c.env.DB.prepare(
     `UPDATE simulations SET is_active = CASE WHEN is_active = 1 THEN 0 ELSE 1 END, updated_at = datetime('now') WHERE id = ?`
+  )
+    .bind(id)
+    .run();
+  return c.json({ success: true });
+});
+
+adminSimulationsRoutes.post('/admin/simulations/:id/toggle-landing', async (c) => {
+  const id = Number(c.req.param('id'));
+  await c.env.DB.prepare(
+    `UPDATE simulations SET show_on_landing = CASE WHEN show_on_landing = 1 THEN 0 ELSE 1 END, updated_at = datetime('now') WHERE id = ?`
   )
     .bind(id)
     .run();

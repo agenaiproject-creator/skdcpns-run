@@ -153,9 +153,15 @@ export default function LiveQuizIndex() {
                 <div key={room.id} className="bg-white rounded-2xl border-2 border-fuchsia-100 p-5 flex flex-col justify-between">
                   <div>
                     <div className="flex items-center justify-between mb-2">
-                      <span className="px-3 py-1 rounded-lg bg-indigo-50 text-indigo-800 font-mono font-black text-sm">
-                        PIN: {room.pin_code}
-                      </span>
+                      {room.already_joined && room.pin_code ? (
+                        <span className="px-3 py-1 rounded-lg bg-indigo-50 text-indigo-800 font-mono font-black text-sm">
+                          PIN: {room.pin_code}
+                        </span>
+                      ) : (
+                        <span className="px-3 py-1 rounded-lg bg-amber-50 text-amber-800 font-bold text-xs">
+                          🔒 Butuh PIN Host
+                        </span>
+                      )}
                       <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">
                         👥 {room.participants_count} Peserta
                       </span>
@@ -178,12 +184,11 @@ export default function LiveQuizIndex() {
                       <button
                         type="button"
                         onClick={() => {
-                          setPinCode(room.pin_code);
                           window.scrollTo({ top: 0, behavior: 'smooth' });
                         }}
                         className="w-full py-2.5 rounded-xl bg-fuchsia-50 hover:bg-fuchsia-100 text-fuchsia-800 font-bold text-sm"
                       >
-                        ⚡ Pakai PIN {room.pin_code}
+                        🔑 Masukkan PIN dari Host di Atas
                       </button>
                     )}
                   </div>

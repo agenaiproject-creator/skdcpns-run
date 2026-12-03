@@ -3,6 +3,7 @@ import type { AppHonoEnv } from '../env';
 import { requireAuth } from '../middleware/auth';
 import { calculateKahootScore } from '../../shared/scoring';
 import { formatDateId, safeJsonParse } from '../lib/json';
+import { checkRateLimit, resetRateLimit, sanitizeSelectedAnswers } from '../lib/security';
 import {
   buildPlayerPayload,
   checkAutoReveal,
@@ -71,7 +72,8 @@ liveQuizPlayRoutes.get('/live-quiz', async (c) => {
     activeRooms: (roomsRes.results || []).map((r) => ({
       id: r.id,
       title: r.title,
-      pin_code: r.pin_code,
+      // Jangan bocorkan PIN ke peserta yang belum bergabung via PIN Host
+      pin_code: r.my_participant_id ? r.pin_code : '',
       status: r.status,
       time_per_question: r.time_per_question,
       questions_count: safeJsonParse<number[]>(r.question_ids, []).length,
@@ -101,6 +103,13 @@ liveQuizPlayRoutes.get('/live-quiz', async (c) => {
 // Gabung ke Room dengan PIN + Avatar + Nickname
 liveQuizPlayRoutes.post('/live-quiz/join', async (c) => {
   const user = c.get('user');
+  const joinRlKey = `quiz_join:${user.id}`;
+  const rl = await checkRateLimit(c.env.DB, joinRlKey, 15, 300);
+  if (!rl.allowed) {
+    c.header('Retry-After', String(rl.retryAfterSeconds));
+    return c.json({ error: 'Terlalu banyak percobaan PIN. Coba lagi beberapa menit lagi.' }, 429);
+  }
+
   const body = await c.req.json<{ pin_code?: string; nickname?: string; avatar?: string }>();
 
   const cleanPin = (body.pin_code || '').replace(/\s+/g, '').trim();
@@ -121,6 +130,8 @@ liveQuizPlayRoutes.post('/live-quiz/join', async (c) => {
     return c.json({ error: 'Sesi Live Quiz ini sudah berakhir.' }, 422);
   }
 
+  await resetRateLimit(c.env.DB, joinRlKey);
+
   await c.env.DB.prepare(
     `INSERT INTO live_quiz_participants (live_quiz_room_id, user_id, nickname, avatar)
      VALUES (?, ?, ?, ?)
@@ -137,52 +148,44 @@ liveQuizPlayRoutes.post('/live-quiz/join', async (c) => {
   return c.json({ success: true, room_id: room.id });
 });
 
-async function ensureParticipant(
+async function getRegisteredParticipant(
   db: D1Database,
   roomId: number,
-  user: { id: number; name: string }
+  userId: number
 ): Promise<ParticipantRow | null> {
-  let participant = await db
+  return db
     .prepare('SELECT * FROM live_quiz_participants WHERE live_quiz_room_id = ? AND user_id = ?')
-    .bind(roomId, user.id)
+    .bind(roomId, userId)
     .first<ParticipantRow>();
-
-  if (!participant) {
-    participant = await db
-      .prepare(
-        `INSERT INTO live_quiz_participants (live_quiz_room_id, user_id, nickname, avatar)
-         VALUES (?, ?, ?, '🚀') RETURNING *`
-      )
-      .bind(roomId, user.id, user.name.slice(0, 40))
-      .first<ParticipantRow>();
-  }
-
-  return participant;
 }
 
-// State Peserta (REST fallback / initial load)
+// State Peserta (REST fallback / initial load) — wajib sudah join via PIN
 liveQuizPlayRoutes.get('/live-quiz/:roomId/state', async (c) => {
   const user = c.get('user');
   const roomId = Number(c.req.param('roomId'));
 
-  await checkAutoReveal(c.env.DB, roomId);
-  const participant = await ensureParticipant(c.env.DB, roomId, user);
-  if (!participant) return c.json({ error: 'Room tidak ditemukan.' }, 404);
+  const participant = await getRegisteredParticipant(c.env.DB, roomId, user.id);
+  if (!participant) {
+    return c.json({ error: 'Anda belum bergabung ke room ini. Masukkan PIN dari Host terlebih dahulu.' }, 403);
+  }
 
+  await checkAutoReveal(c.env.DB, roomId);
   const payload = await buildPlayerPayload(c.env.DB, roomId, participant.id);
   if (!payload) return c.json({ error: 'Room tidak ditemukan.' }, 404);
   return c.json(payload);
 });
 
-// WebSocket Real-Time untuk Layar Peserta (via Durable Object)
+// WebSocket Real-Time untuk Layar Peserta (via Durable Object) — wajib sudah join via PIN
 liveQuizPlayRoutes.get('/live-quiz/:roomId/ws', async (c) => {
   const user = c.get('user');
   const roomId = Number(c.req.param('roomId'));
   const room = await getRoomRow(c.env.DB, roomId);
   if (!room) return c.json({ error: 'Room tidak ditemukan.' }, 404);
 
-  const participant = await ensureParticipant(c.env.DB, roomId, user);
-  if (!participant) return c.json({ error: 'Peserta tidak valid.' }, 403);
+  const participant = await getRegisteredParticipant(c.env.DB, roomId, user.id);
+  if (!participant) {
+    return c.json({ error: 'Anda belum bergabung ke room ini. Masukkan PIN dari Host terlebih dahulu.' }, 403);
+  }
 
   const stub = c.env.LIVE_QUIZ_ROOM.getByName(`room-${roomId}`);
   const doUrl = new URL(c.req.url);
@@ -198,6 +201,11 @@ liveQuizPlayRoutes.post('/live-quiz/:roomId/answer', async (c) => {
   const user = c.get('user');
   const roomId = Number(c.req.param('roomId'));
 
+  const participant = await getRegisteredParticipant(c.env.DB, roomId, user.id);
+  if (!participant) {
+    return c.json({ error: 'Peserta tidak terdaftar di room ini.' }, 403);
+  }
+
   await checkAutoReveal(c.env.DB, roomId);
   const room = await getRoomRow(c.env.DB, roomId);
   if (!room) return c.json({ error: 'Room tidak ditemukan.' }, 404);
@@ -205,9 +213,6 @@ liveQuizPlayRoutes.post('/live-quiz/:roomId/answer', async (c) => {
   if (room.status !== 'question') {
     return c.json({ error: 'Waktu menjawab untuk soal ini sudah ditutup.' }, 422);
   }
-
-  const participant = await ensureParticipant(c.env.DB, roomId, user);
-  if (!participant) return c.json({ error: 'Peserta tidak terdaftar.' }, 403);
 
   // Cek apakah sudah menjawab indeks soal ini
   const existing = await c.env.DB.prepare(
@@ -221,9 +226,10 @@ liveQuizPlayRoutes.post('/live-quiz/:roomId/answer', async (c) => {
     return c.json(payload);
   }
 
-  const body = await c.req.json<{ selected_answers?: string[] }>();
-  if (!Array.isArray(body.selected_answers) || body.selected_answers.length === 0) {
-    return c.json({ error: 'Pilih minimal 1 jawaban.' }, 422);
+  const body = await c.req.json<{ selected_answers?: unknown }>();
+  const selectedAnswers = sanitizeSelectedAnswers(body.selected_answers);
+  if (!selectedAnswers || selectedAnswers.length === 0) {
+    return c.json({ error: 'Pilih minimal 1 jawaban yang valid.' }, 422);
   }
 
   const currentQuestion = await getCurrentQuestion(c.env.DB, room);
@@ -236,7 +242,7 @@ liveQuizPlayRoutes.post('/live-quiz/:roomId/answer', async (c) => {
 
   const correct = safeJsonParse<string[]>(currentQuestion.correct_answers, []);
   const result = calculateKahootScore({
-    selected: body.selected_answers,
+    selected: selectedAnswers,
     correct,
     responseTimeMs,
     timeLimitSeconds: room.time_per_question,
@@ -254,7 +260,7 @@ liveQuizPlayRoutes.post('/live-quiz/:roomId/answer', async (c) => {
       participant.id,
       currentQuestion.id,
       room.current_question_index,
-      JSON.stringify(body.selected_answers),
+      JSON.stringify(selectedAnswers),
       result.isCorrect ? 1 : 0,
       responseTimeMs,
       result.basePoints,

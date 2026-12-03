@@ -13,9 +13,24 @@ describe('CBT & Simulation Scoring', () => {
     expect(isAnswerCorrect(['Patuh'], ['Patuh', 'Setia'])).toBe(false);
   });
 
-  it('awards question points when correct and 0 when wrong', () => {
-    expect(calculateCbtPoints(['B'], ['B'], 10)).toEqual({ isCorrect: true, pointsEarned: 10 });
-    expect(calculateCbtPoints(['A'], ['B'], 10)).toEqual({ isCorrect: false, pointsEarned: 0 });
+  it('awards question points when correct and 0 when wrong (TWK/TIU scale 5/0)', () => {
+    expect(calculateCbtPoints(['B'], ['B'], 5)).toEqual({ isCorrect: true, pointsEarned: 5 });
+    expect(calculateCbtPoints(['A'], ['B'], 5)).toEqual({ isCorrect: false, pointsEarned: 0 });
+    expect(calculateCbtPoints([], ['B'], 5)).toEqual({ isCorrect: false, pointsEarned: 0 });
+  });
+
+  it('awards 1-5 weighted points per option for TKP and 0 when unanswered', () => {
+    const tkpOptions = [
+      { text: 'Opsi A', points: 5 },
+      { text: 'Opsi B', points: 4 },
+      { text: 'Opsi C', points: 3 },
+      { text: 'Opsi D', points: 2 },
+      { text: 'Opsi E', points: 1 },
+    ];
+    expect(calculateCbtPoints(['Opsi A'], ['Opsi A'], 5, tkpOptions)).toEqual({ isCorrect: true, pointsEarned: 5 });
+    expect(calculateCbtPoints(['Opsi B'], ['Opsi A'], 5, tkpOptions)).toEqual({ isCorrect: false, pointsEarned: 4 });
+    expect(calculateCbtPoints(['Opsi E'], ['Opsi A'], 5, tkpOptions)).toEqual({ isCorrect: false, pointsEarned: 1 });
+    expect(calculateCbtPoints([], ['Opsi A'], 5, tkpOptions)).toEqual({ isCorrect: false, pointsEarned: 0 });
   });
 });
 

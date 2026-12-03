@@ -8,6 +8,7 @@ import {
   exchangeGoogleCodeForUser,
   generateRandomUrlSafe,
 } from '../lib/googleOAuth';
+import { checkRateLimit, getClientIp, isValidEmail, resetRateLimit } from '../lib/security';
 import { requireAuth } from '../middleware/auth';
 
 const authRoutes = new Hono<AppHonoEnv>();
@@ -24,13 +25,20 @@ authRoutes.get('/auth/me', async (c) => {
 
 // Registrasi akun Email + Password
 authRoutes.post('/auth/register', async (c) => {
+  const ip = getClientIp(c);
+  const rl = await checkRateLimit(c.env.DB, `register:${ip}`, 5, 3600);
+  if (!rl.allowed) {
+    c.header('Retry-After', String(rl.retryAfterSeconds));
+    return c.json({ error: 'Terlalu banyak percobaan registrasi. Silakan coba lagi nanti.' }, 429);
+  }
+
   const body = await c.req.json<{ name?: string; email?: string; password?: string; password_confirmation?: string }>();
-  const name = (body.name || '').trim();
+  const name = (body.name || '').trim().slice(0, 100);
   const email = (body.email || '').trim().toLowerCase();
   const password = body.password || '';
 
-  if (!name || !email || password.length < 6) {
-    return c.json({ error: 'Nama, email, dan password minimal 6 karakter wajib diisi.' }, 422);
+  if (!name || !isValidEmail(email) || password.length < 6 || password.length > 128) {
+    return c.json({ error: 'Nama, email valid, dan password (6–128 karakter) wajib diisi.' }, 422);
   }
   if (body.password_confirmation !== undefined && body.password_confirmation !== password) {
     return c.json({ error: 'Konfirmasi password tidak cocok.' }, 422);
@@ -56,13 +64,28 @@ authRoutes.post('/auth/register', async (c) => {
   return c.json({ user: { ...inserted, has_google: false } }, 201);
 });
 
-// Login Email + Password
-authRoutes.post('/auth/login', async (c) => {
+// Helper internal untuk verifikasi login email + password berdasarkan role
+async function authenticateWithRole(
+  c: import('hono').Context<AppHonoEnv>,
+  requiredRole: 'user' | 'admin'
+) {
+  const ip = getClientIp(c);
+  const rlKey = requiredRole === 'admin' ? `admin_login:${ip}` : `login:${ip}`;
+  const maxAttempts = requiredRole === 'admin' ? 5 : 10;
+  const rl = await checkRateLimit(c.env.DB, rlKey, maxAttempts, 900);
+  if (!rl.allowed) {
+    c.header('Retry-After', String(rl.retryAfterSeconds));
+    return c.json(
+      { error: `Terlalu banyak percobaan login. Coba lagi dalam ${Math.ceil(rl.retryAfterSeconds / 60)} menit.` },
+      429
+    );
+  }
+
   const body = await c.req.json<{ email?: string; password?: string }>();
   const email = (body.email || '').trim().toLowerCase();
   const password = body.password || '';
 
-  if (!email || !password) {
+  if (!email || !password || password.length > 128) {
     return c.json({ error: 'Email dan password wajib diisi.' }, 422);
   }
 
@@ -85,6 +108,9 @@ authRoutes.post('/auth/login', async (c) => {
   }
 
   if (!user.password_hash) {
+    if (requiredRole === 'admin') {
+      return c.json({ error: 'Akun admin ini belum memiliki password.' }, 401);
+    }
     return c.json({ error: 'Akun ini terdaftar menggunakan Google. Silakan klik Masuk dengan Google.' }, 401);
   }
 
@@ -93,6 +119,20 @@ authRoutes.post('/auth/login', async (c) => {
     return c.json({ error: 'Email atau password salah.' }, 401);
   }
 
+  if (user.role !== requiredRole) {
+    if (requiredRole === 'admin') {
+      return c.json(
+        { error: 'Akun ini tidak memiliki akses ke portal ini.' },
+        403
+      );
+    }
+    return c.json(
+      { error: 'Akun ini tidak dapat masuk melalui halaman peserta.' },
+      403
+    );
+  }
+
+  await resetRateLimit(c.env.DB, rlKey);
   await createSession(c, user.id);
   return c.json({
     user: {
@@ -104,7 +144,13 @@ authRoutes.post('/auth/login', async (c) => {
       has_google: Boolean(user.google_id),
     },
   });
-});
+}
+
+// Login Peserta (Email + Password)
+authRoutes.post('/auth/login', async (c) => authenticateWithRole(c, 'user'));
+
+// Login Pengelola (Email + Password, endpoint tersembunyi tanpa kata admin)
+authRoutes.post('/auth/kendali-7m9q2x', async (c) => authenticateWithRole(c, 'admin'));
 
 // Logout
 authRoutes.post('/auth/logout', async (c) => {
@@ -143,6 +189,7 @@ authRoutes.get('/auth/google', async (c) => {
 authRoutes.get('/auth/google/callback', async (c) => {
   const clientId = c.env.GOOGLE_CLIENT_ID;
   const clientSecret = c.env.GOOGLE_CLIENT_SECRET;
+  const oauthErr = c.req.query('error');
   const code = c.req.query('code');
   const state = c.req.query('state');
   const expectedState = getCookie(c, 'oauth_state');
@@ -150,6 +197,10 @@ authRoutes.get('/auth/google/callback', async (c) => {
 
   deleteCookie(c, 'oauth_state', { path: '/' });
   deleteCookie(c, 'oauth_verifier', { path: '/' });
+
+  if (oauthErr) {
+    return c.redirect('/login?error=google_cancelled');
+  }
 
   if (!clientId || !clientSecret || !code || !state || state !== expectedState || !codeVerifier) {
     return c.redirect('/login?error=google_auth_failed');
@@ -167,18 +218,28 @@ authRoutes.get('/auth/google/callback', async (c) => {
       codeVerifier,
     });
 
+    if (!googleUser.email || googleUser.email_verified !== true) {
+      return c.redirect('/login?error=google_unverified_email');
+    }
+
     const email = googleUser.email.toLowerCase();
-    let user = await c.env.DB.prepare('SELECT id, role FROM users WHERE google_id = ? OR email = ?')
+    let user = await c.env.DB.prepare('SELECT id, role, google_id FROM users WHERE google_id = ? OR email = ?')
       .bind(googleUser.sub, email)
-      .first<{ id: number; role: 'admin' | 'user' }>();
+      .first<{ id: number; role: 'admin' | 'user'; google_id: string | null }>();
 
     if (!user) {
       user = await c.env.DB.prepare(
-        `INSERT INTO users (name, email, google_id, avatar_url, role) VALUES (?, ?, ?, ?, 'user') RETURNING id, role`
+        `INSERT INTO users (name, email, google_id, avatar_url, role) VALUES (?, ?, ?, ?, 'user') RETURNING id, role, google_id`
       )
-        .bind(googleUser.name || email.split('@')[0], email, googleUser.sub, googleUser.picture || null)
-        .first<{ id: number; role: 'admin' | 'user' }>();
+        .bind((googleUser.name || email.split('@')[0]).slice(0, 100), email, googleUser.sub, googleUser.picture || null)
+        .first<{ id: number; role: 'admin' | 'user'; google_id: string | null }>();
     } else {
+      if (user.role === 'admin') {
+        return c.redirect('/login?error=restricted_account');
+      }
+      if (user.google_id && user.google_id !== googleUser.sub) {
+        return c.redirect('/login?error=google_account_conflict');
+      }
       await c.env.DB.prepare(
         `UPDATE users SET google_id = ?, avatar_url = COALESCE(?, avatar_url), updated_at = datetime('now') WHERE id = ?`
       )
@@ -190,8 +251,12 @@ authRoutes.get('/auth/google/callback', async (c) => {
       return c.redirect('/login?error=google_create_failed');
     }
 
+    if (user.role === 'admin') {
+      return c.redirect('/login?error=restricted_account');
+    }
+
     await createSession(c, user.id);
-    return c.redirect(user.role === 'admin' ? '/admin/dashboard' : '/latihan');
+    return c.redirect('/latihan');
   } catch (err) {
     console.error('Google OAuth callback error:', err);
     return c.redirect('/login?error=google_exchange_failed');
@@ -202,11 +267,11 @@ authRoutes.get('/auth/google/callback', async (c) => {
 authRoutes.patch('/profile', requireAuth, async (c) => {
   const user = c.get('user');
   const body = await c.req.json<{ name?: string; email?: string }>();
-  const name = (body.name || '').trim();
+  const name = (body.name || '').trim().slice(0, 100);
   const email = (body.email || '').trim().toLowerCase();
 
-  if (!name || !email) {
-    return c.json({ error: 'Nama dan email wajib diisi.' }, 422);
+  if (!name || !isValidEmail(email)) {
+    return c.json({ error: 'Nama dan email yang valid wajib diisi.' }, 422);
   }
 
   const dup = await c.env.DB.prepare('SELECT id FROM users WHERE email = ? AND id != ?').bind(email, user.id).first();
@@ -224,13 +289,14 @@ authRoutes.patch('/profile', requireAuth, async (c) => {
   });
 });
 
-// Update Password
+// Update Password (sekaligus cabut semua session aktif di perangkat lain)
 authRoutes.put('/profile/password', requireAuth, async (c) => {
   const user = c.get('user');
+  const currentSessionId = c.get('sessionId');
   const body = await c.req.json<{ current_password?: string; password?: string; password_confirmation?: string }>();
 
-  if (!body.password || body.password.length < 6) {
-    return c.json({ error: 'Password baru minimal 6 karakter.' }, 422);
+  if (!body.password || body.password.length < 6 || body.password.length > 128) {
+    return c.json({ error: 'Password baru harus antara 6 hingga 128 karakter.' }, 422);
   }
   if (body.password_confirmation !== undefined && body.password !== body.password_confirmation) {
     return c.json({ error: 'Konfirmasi password tidak cocok.' }, 422);
@@ -248,9 +314,13 @@ authRoutes.put('/profile/password', requireAuth, async (c) => {
   }
 
   const newHash = await hashPassword(body.password);
-  await c.env.DB.prepare(`UPDATE users SET password_hash = ?, updated_at = datetime('now') WHERE id = ?`)
-    .bind(newHash, user.id)
-    .run();
+  await c.env.DB.batch([
+    c.env.DB.prepare(`UPDATE users SET password_hash = ?, updated_at = datetime('now') WHERE id = ?`).bind(
+      newHash,
+      user.id
+    ),
+    c.env.DB.prepare('DELETE FROM sessions WHERE user_id = ? AND id != ?').bind(user.id, currentSessionId),
+  ]);
 
   return c.json({ success: true });
 });

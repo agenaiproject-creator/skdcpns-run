@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import AuthenticatedLayout from '../layouts/AuthenticatedLayout';
 import { hasWeightedOptionPoints } from '../../shared/skd';
@@ -16,6 +16,8 @@ interface ExamReviewProps {
   passingScore?: number;
   isPassed?: boolean;
   answers: ExamAnswerItem[];
+  /** Konten tambahan di bawah kartu ringkasan (mis. analisis hasil). */
+  analysis?: ReactNode;
 }
 
 export default function ExamReview({
@@ -30,6 +32,7 @@ export default function ExamReview({
   passingScore,
   isPassed,
   answers,
+  analysis,
 }: ExamReviewProps) {
   const [filter, setFilter] = useState<'all' | 'correct' | 'wrong'>('all');
 
@@ -96,6 +99,8 @@ export default function ExamReview({
             )}
           </div>
         </div>
+
+        {analysis}
 
         {/* Filter Buttons */}
         <div className="flex flex-wrap gap-2">

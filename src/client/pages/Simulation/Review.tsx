@@ -1,25 +1,48 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import ExamReview from '../../components/ExamReview';
+import ResultAnalysis from '../../components/ResultAnalysis';
 import { apiFetch } from '../../lib/api';
-import type { ExamAnswerItem, SimulationReviewInfo } from '../../../shared/types';
+import type { RankingInfo, SessionAnalysis } from '../../../shared/analysis';
+import type { ExamAnswerItem, ScoreHistoryPoint, SimulationReviewInfo } from '../../../shared/types';
+
+interface ReviewResponse {
+  redirect_show?: boolean;
+  session?: SimulationReviewInfo;
+  answers?: ExamAnswerItem[];
+  analysis?: SessionAnalysis;
+  ranking?: RankingInfo | null;
+  history?: ScoreHistoryPoint[];
+}
+
+interface ReviewData {
+  session: SimulationReviewInfo;
+  answers: ExamAnswerItem[];
+  analysis?: SessionAnalysis;
+  ranking: RankingInfo | null;
+  history: ScoreHistoryPoint[];
+}
 
 export default function SimulationReview() {
   const { sessionId } = useParams();
   const navigate = useNavigate();
-  const [data, setData] = useState<{ session: SimulationReviewInfo; answers: ExamAnswerItem[] } | null>(null);
+  const [data, setData] = useState<ReviewData | null>(null);
 
   useEffect(() => {
-    apiFetch<{ redirect_show?: boolean; session?: SimulationReviewInfo; answers?: ExamAnswerItem[] }>(
-      `/api/simulations/${sessionId}/review`
-    )
+    apiFetch<ReviewResponse>(`/api/simulations/${sessionId}/review`)
       .then((res) => {
         if (res.redirect_show) {
           navigate(`/simulasi/${sessionId}`, { replace: true });
           return;
         }
         if (res.session && res.answers) {
-          setData({ session: res.session, answers: res.answers });
+          setData({
+            session: res.session,
+            answers: res.answers,
+            analysis: res.analysis,
+            ranking: res.ranking ?? null,
+            history: res.history ?? [],
+          });
         }
       })
       .catch(() => navigate('/simulasi'));
@@ -42,6 +65,11 @@ export default function SimulationReview() {
       passingScore={data.session.passing_score}
       isPassed={data.session.is_passed}
       answers={data.answers}
+      analysis={
+        data.analysis ? (
+          <ResultAnalysis analysis={data.analysis} ranking={data.ranking} history={data.history} />
+        ) : undefined
+      }
     />
   );
 }

@@ -3,6 +3,7 @@ import type { AppHonoEnv } from '../env';
 import { requireAuth } from '../middleware/auth';
 import { finalizeExamSession } from './practice';
 import { stripOptionPoints } from '../../shared/skd';
+import { buildRanking, buildSessionAnalysis } from '../../shared/analysis';
 import type { QuestionOption } from '../../shared/types';
 import { formatDateId, formatDurationMinutes, safeJsonParse, shuffleArray } from '../lib/json';
 import { checkRateLimit, constantTimeEqual, resetRateLimit, sanitizeSelectedAnswers } from '../lib/security';
@@ -445,6 +446,7 @@ simulationRoutes.get('/simulations/:sessionId/review', async (c) => {
     .first<{
       id: number;
       user_id: number;
+      simulation_id: number | null;
       simulation_title: string | null;
       passing_score: number | null;
       total_questions: number;
@@ -465,9 +467,11 @@ simulationRoutes.get('/simulations/:sessionId/review', async (c) => {
 
   const answersRes = await c.env.DB.prepare(
     `SELECT ea.id, ea.question_order, ea.selected_answers, ea.is_correct, ea.points_earned,
-            q.id AS q_id, q.question_text, q.image_url, q.question_type, q.options, q.correct_answers, q.points, q.explanation
+            q.id AS q_id, q.question_text, q.image_url, q.question_type, q.options, q.correct_answers, q.points, q.explanation,
+            q.category_id, cat.name AS category_name
      FROM exam_answers ea
      JOIN questions q ON q.id = ea.question_id
+     LEFT JOIN categories cat ON cat.id = q.category_id
      WHERE ea.exam_session_id = ?
      ORDER BY ea.question_order ASC`
   )
@@ -486,9 +490,69 @@ simulationRoutes.get('/simulations/:sessionId/review', async (c) => {
       correct_answers: string;
       points: number;
       explanation: string | null;
+      category_id: number | null;
+      category_name: string | null;
     }>();
 
   const passingScore = session.passing_score ?? 0;
+  const answerRows = answersRes.results || [];
+  const myScore = Number(session.score);
+
+  const analysis = buildSessionAnalysis(
+    answerRows.map((a) => ({
+      categoryId: a.category_id,
+      categoryName: a.category_name,
+      isCorrect: Boolean(a.is_correct),
+      pointsEarned: a.points_earned,
+      questionPoints: a.points,
+      options: safeJsonParse<QuestionOption[]>(a.options, []),
+      answered: safeJsonParse<string[]>(a.selected_answers, []).length > 0,
+    }))
+  );
+
+  // Peringkat: dibanding skor terbaik tiap peserta lain (bukan admin) di paket simulasi yang sama
+  let ranking = null;
+  if (session.simulation_id) {
+    const others = await c.env.DB.prepare(
+      `SELECT COUNT(*) AS total,
+              COALESCE(SUM(CASE WHEN best > ? THEN 1 ELSE 0 END), 0) AS above,
+              COALESCE(SUM(CASE WHEN best < ? THEN 1 ELSE 0 END), 0) AS below
+       FROM (
+         SELECT es.user_id, MAX(es.score) AS best
+         FROM exam_sessions es
+         JOIN users u ON u.id = es.user_id AND u.role != 'admin'
+         WHERE es.simulation_id = ? AND es.status = 'completed' AND es.user_id != ?
+         GROUP BY es.user_id
+       )`
+    )
+      .bind(myScore, myScore, session.simulation_id, user.id)
+      .first<{ total: number; above: number; below: number }>();
+    ranking = buildRanking({
+      total: Number(others?.total ?? 0),
+      above: Number(others?.above ?? 0),
+      below: Number(others?.below ?? 0),
+    });
+  }
+
+  // Grafik perkembangan: maks 10 ujian simulasi terakhir peserta ini sampai sesi ini (urut lama -> baru)
+  const historyRes = await c.env.DB.prepare(
+    `SELECT es.id, es.score, es.finished_at, s.title
+     FROM exam_sessions es
+     LEFT JOIN simulations s ON s.id = es.simulation_id
+     WHERE es.user_id = ? AND es.simulation_id IS NOT NULL AND es.status = 'completed'
+       AND (es.finished_at < ? OR es.id = ?)
+     ORDER BY es.finished_at DESC, es.id DESC
+     LIMIT 10`
+  )
+    .bind(user.id, session.finished_at, session.id)
+    .all<{ id: number; score: number; finished_at: string; title: string | null }>();
+  const history = (historyRes.results || []).reverse().map((h) => ({
+    session_id: h.id,
+    title: h.title || 'Ujian Simulasi',
+    score: Number(h.score),
+    finished_at: formatDateId(h.finished_at),
+    is_current: h.id === session.id,
+  }));
 
   return c.json({
     session: {
@@ -503,7 +567,10 @@ simulationRoutes.get('/simulations/:sessionId/review', async (c) => {
       finished_at: formatDateId(session.finished_at),
       duration_taken: formatDurationMinutes(session.started_at, session.finished_at),
     },
-    answers: (answersRes.results || []).map((a) => ({
+    analysis,
+    ranking,
+    history,
+    answers: answerRows.map((a) => ({
       id: a.id,
       question_order: a.question_order,
       selected_answers: safeJsonParse<string[]>(a.selected_answers, []),

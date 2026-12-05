@@ -25,6 +25,9 @@ import AdminQuestionForm from './pages/Admin/Questions/Form';
 import AdminSimulationsIndex from './pages/Admin/Simulations/Index';
 import AdminSimulationForm from './pages/Admin/Simulations/Form';
 import AdminSimulationLeaderboard from './pages/Admin/Simulations/Leaderboard';
+import AdminSimulationAccess from './pages/Admin/Simulations/Access';
+import AdminUsersIndex from './pages/Admin/Users/Index';
+import AdminUserShow from './pages/Admin/Users/Show';
 import AdminLiveQuizQuestionsIndex from './pages/Admin/LiveQuizQuestions/Index';
 import AdminLiveQuizQuestionForm from './pages/Admin/LiveQuizQuestions/Form';
 import AdminLiveQuizIndex from './pages/Admin/LiveQuiz/Index';
@@ -86,6 +89,9 @@ export default function App() {
           <Route path="/admin/simulations" element={<AdminRoute><AdminSimulationsIndex /></AdminRoute>} />
           <Route path="/admin/simulations/create" element={<AdminRoute><AdminSimulationForm /></AdminRoute>} />
           <Route path="/admin/simulations/:id" element={<AdminRoute><AdminSimulationLeaderboard /></AdminRoute>} />
+          <Route path="/admin/simulations/:id/akses" element={<AdminRoute><AdminSimulationAccess /></AdminRoute>} />
+          <Route path="/admin/peserta" element={<AdminRoute><AdminUsersIndex /></AdminRoute>} />
+          <Route path="/admin/peserta/:id" element={<AdminRoute><AdminUserShow /></AdminRoute>} />
           <Route path="/admin/simulations/:id/edit" element={<AdminRoute><AdminSimulationForm /></AdminRoute>} />
 
           <Route path="/admin/live-quiz-questions" element={<AdminRoute><AdminLiveQuizQuestionsIndex /></AdminRoute>} />

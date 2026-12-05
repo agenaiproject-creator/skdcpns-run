@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import AuthenticatedLayout from '../../../layouts/AuthenticatedLayout';
 import { apiFetch, ApiError } from '../../../lib/api';
+import { isoToWibDate, MAX_DURATION_DAYS, type DurationMode } from '../../../../shared/access';
 
 interface MetaCat {
   id: number;
@@ -50,6 +51,11 @@ export default function AdminSimulationForm() {
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [manualSearch, setManualSearch] = useState('');
   const [manualCatFilter, setManualCatFilter] = useState<string>('all');
+  const [accessType, setAccessType] = useState<'free' | 'paid'>('free');
+  const [durationMode, setDurationMode] = useState<DurationMode>('forever');
+  const [durationDays, setDurationDays] = useState(30);
+  const [untilDate, setUntilDate] = useState('');
+  const [purchaseUrl, setPurchaseUrl] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -79,6 +85,11 @@ export default function AdminSimulationForm() {
           is_active: boolean;
           randomize_questions: boolean;
           selected_question_ids: number[];
+          access_type?: 'free' | 'paid';
+          access_duration_mode?: DurationMode;
+          access_duration_days?: number | null;
+          access_until?: string | null;
+          purchase_url?: string | null;
         };
       }>(`/api/admin/simulations/${id}`).then((res) => {
         const s = res.simulation;
@@ -96,6 +107,11 @@ export default function AdminSimulationForm() {
         setShowOnLanding(s.show_on_landing ?? true);
         setRandomize(s.randomize_questions);
         setSelectedIds(s.selected_question_ids || []);
+        setAccessType(s.access_type === 'paid' ? 'paid' : 'free');
+        setDurationMode(s.access_duration_mode || 'forever');
+        setDurationDays(s.access_duration_days || 30);
+        setUntilDate(isoToWibDate(s.access_until));
+        setPurchaseUrl(s.purchase_url || '');
       });
     }
   }, [id, isEdit]);
@@ -140,6 +156,11 @@ export default function AdminSimulationForm() {
           selection_mode: isEdit ? 'manual' : selectionMode,
           composition,
           question_ids: selectedIds,
+          access_type: accessType,
+          access_duration_mode: durationMode,
+          access_duration_days: durationMode === 'days' ? durationDays : null,
+          access_until: durationMode === 'until' ? untilDate : null,
+          purchase_url: purchaseUrl.trim() || null,
         }),
       });
       navigate('/admin/simulations');
@@ -243,6 +264,111 @@ export default function AdminSimulationForm() {
           </div>
 
           <div className="space-y-4 pt-4 border-t">
+            <div>
+              <h3 className="text-sm font-black uppercase tracking-wider text-purple-700">Akses Paket</h3>
+              <p className="text-xs text-gray-500 mt-1">
+                Paket berbayar hanya bisa dikerjakan peserta yang punya akses: lewat kode aktivasi atau diberikan admin di
+                halaman <strong>Akses &amp; Kode</strong>.
+              </p>
+            </div>
+
+            <fieldset className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <legend className="sr-only">Jenis akses</legend>
+              {(
+                [
+                  ['free', '🆓 Gratis', 'Semua peserta yang login bisa mengerjakan.'],
+                  ['paid', '🔒 Berbayar', 'Perlu kode aktivasi atau akses dari admin.'],
+                ] as const
+              ).map(([value, label, hint]) => (
+                <label
+                  key={value}
+                  className={`flex cursor-pointer items-start gap-3 rounded-xl border-2 p-3 ${
+                    accessType === value ? 'border-purple-500 bg-purple-50' : 'border-gray-200'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="access_type"
+                    value={value}
+                    checked={accessType === value}
+                    onChange={() => setAccessType(value)}
+                    className="mt-1 text-purple-600"
+                  />
+                  <span>
+                    <span className="block text-sm font-black text-gray-900">{label}</span>
+                    <span className="block text-xs text-gray-500">{hint}</span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+
+            {accessType === 'paid' && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl bg-gray-50 p-4">
+                <div className="space-y-2">
+                  <label className="block text-sm font-bold text-gray-700" htmlFor="duration_mode">
+                    Masa aktif default
+                  </label>
+                  <select
+                    id="duration_mode"
+                    value={durationMode}
+                    onChange={(e) => setDurationMode(e.target.value as DurationMode)}
+                    className="w-full rounded-xl border-gray-300 text-sm"
+                  >
+                    <option value="forever">Selamanya</option>
+                    <option value="days">Sekian hari sejak diaktifkan</option>
+                    <option value="until">Sampai tanggal tertentu</option>
+                  </select>
+                  {durationMode === 'days' && (
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="number"
+                        min={1}
+                        max={MAX_DURATION_DAYS}
+                        value={durationDays}
+                        onChange={(e) => setDurationDays(Number(e.target.value))}
+                        className="w-28 rounded-xl border-gray-300 text-sm"
+                        aria-label="Jumlah hari"
+                        required
+                      />
+                      <span className="text-sm text-gray-600">hari</span>
+                    </div>
+                  )}
+                  {durationMode === 'until' && (
+                    <input
+                      type="date"
+                      value={untilDate}
+                      onChange={(e) => setUntilDate(e.target.value)}
+                      className="w-full rounded-xl border-gray-300 text-sm"
+                      aria-label="Berlaku sampai tanggal"
+                      required
+                    />
+                  )}
+                  <p className="text-[11px] text-gray-500">
+                    Dipakai saat kode dibuat atau akses diberikan; bisa diganti per kumpulan kode. Masa aktif yang masih
+                    berjalan akan diperpanjang, tidak di-reset.
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <label className="block text-sm font-bold text-gray-700" htmlFor="purchase_url">
+                    Link &quot;Cara membeli&quot; (opsional)
+                  </label>
+                  <input
+                    id="purchase_url"
+                    type="url"
+                    value={purchaseUrl}
+                    onChange={(e) => setPurchaseUrl(e.target.value)}
+                    placeholder="https://wa.me/62812xxxx"
+                    className="w-full rounded-xl border-gray-300 text-sm"
+                  />
+                  <p className="text-[11px] text-gray-500">
+                    Ditampilkan ke peserta yang belum punya akses, mis. link WhatsApp admin atau toko online.
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-4 pt-4 border-t">
             <h3 className="text-sm font-black uppercase tracking-wider text-purple-700">Pengaturan Ujian & Jadwal</h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -267,7 +393,7 @@ export default function AdminSimulationForm() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1">Token Akses (Opsional)</label>
+                <label className="block text-sm font-bold text-gray-700 mb-1">Token Ruang Ujian (Opsional)</label>
                 <input
                   type="text"
                   value={token}
@@ -275,6 +401,7 @@ export default function AdminSimulationForm() {
                   placeholder="Kosongkan jika bebas"
                   className="w-full rounded-xl border-gray-300 font-mono uppercase"
                 />
+                <p className="text-[11px] text-gray-400 mt-1">Untuk try out serentak: token diumumkan pengawas saat mulai.</p>
               </div>
             </div>
 

@@ -24,15 +24,54 @@ export default function SimulationIndex() {
   const [tokenInput, setTokenInput] = useState('');
   const [tokenError, setTokenError] = useState('');
   const [starting, setStarting] = useState(false);
+  const [redeemOpen, setRedeemOpen] = useState(false);
+  const [redeemFor, setRedeemFor] = useState<SimulationCatalogItem | null>(null);
+  const [codeInput, setCodeInput] = useState('');
+  const [redeemError, setRedeemError] = useState('');
+  const [redeeming, setRedeeming] = useState(false);
+  const [notice, setNotice] = useState('');
 
-  useEffect(() => {
+  const load = () =>
     apiFetch<{ simulations: SimulationCatalogItem[]; myHistory: SimHistoryItem[] }>('/api/simulations')
       .then((res) => {
         setSimulations(res.simulations);
         setHistory(res.myHistory);
       })
       .finally(() => setLoading(false));
+
+  useEffect(() => {
+    load();
   }, []);
+
+  const openRedeem = (sim: SimulationCatalogItem | null = null) => {
+    setRedeemFor(sim);
+    setCodeInput('');
+    setRedeemError('');
+    setRedeemOpen(true);
+  };
+
+  const submitRedeem = async () => {
+    setRedeeming(true);
+    setRedeemError('');
+    try {
+      const res = await apiFetch<{ simulation_title: string; expires_at: string | null }>('/api/access/redeem', {
+        method: 'POST',
+        body: JSON.stringify({ code: codeInput }),
+      });
+      setRedeemOpen(false);
+      setNotice(
+        `Paket "${res.simulation_title}" aktif ${res.expires_at ? `sampai ${res.expires_at}` : 'selamanya'}. Selamat berlatih!`
+      );
+      await load();
+    } catch (err) {
+      setRedeemError(err instanceof ApiError ? err.message : 'Gagal mengaktifkan kode.');
+    } finally {
+      setRedeeming(false);
+    }
+  };
+
+  const isLocked = (sim: SimulationCatalogItem) =>
+    !sim.active_session_id && (sim.access_status === 'locked' || sim.access_status === 'expired');
 
   const startSimulation = async (sim: SimulationCatalogItem, token = '') => {
     setStarting(true);
@@ -66,8 +105,32 @@ export default function SimulationIndex() {
   };
 
   return (
-    <AuthenticatedLayout header={<h2 className="font-bold text-xl text-gray-800">🎯 Ujian Simulasi CAT SKD</h2>}>
+    <AuthenticatedLayout
+      header={
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-bold text-xl text-gray-800">🎯 Ujian Simulasi CAT SKD</h2>
+          <button
+            type="button"
+            onClick={() => openRedeem()}
+            className="px-4 py-2 rounded-xl bg-white border border-purple-200 text-purple-700 hover:bg-purple-50 font-bold text-sm"
+          >
+            🎟️ Punya kode aktivasi?
+          </button>
+        </div>
+      }
+    >
       <div className="py-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        {notice && (
+          <div
+            role="status"
+            className="flex items-start justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-900"
+          >
+            <span>✅ {notice}</span>
+            <button type="button" onClick={() => setNotice('')} className="text-emerald-700 font-black" aria-label="Tutup">
+              ✕
+            </button>
+          </div>
+        )}
         {loading ? (
           <div className="p-8 text-center text-gray-500">Memuat daftar ujian simulasi...</div>
         ) : simulations.length === 0 ? (
@@ -94,11 +157,7 @@ export default function SimulationIndex() {
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      {sim.price_label && (
-                        <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">
-                          {sim.price_label}
-                        </span>
-                      )}
+                      <AccessBadge sim={sim} />
                       {sim.has_token && (
                         <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
                           🔑 Wajib Token
@@ -135,14 +194,36 @@ export default function SimulationIndex() {
                     </Link>
                   )}
 
-                  <button
-                    type="button"
-                    disabled={!sim.is_open}
-                    onClick={() => handleClickStart(sim)}
-                    className="ml-auto px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-sm shadow disabled:opacity-40"
-                  >
-                    {sim.active_session_id ? '▶️ Lanjutkan Ujian' : '🚀 Mulai Simulasi'}
-                  </button>
+                  {isLocked(sim) ? (
+                    <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+                      {sim.purchase_url && (
+                        <a
+                          href={sim.purchase_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-4 py-2.5 rounded-xl border border-purple-200 text-purple-700 hover:bg-purple-50 font-bold text-sm"
+                        >
+                          🛒 Cara membeli
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => openRedeem(sim)}
+                        className="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-sm shadow"
+                      >
+                        🎟️ {sim.access_status === 'expired' ? 'Perpanjang dengan kode' : 'Masukkan kode'}
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={!sim.is_open}
+                      onClick={() => handleClickStart(sim)}
+                      className="ml-auto px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-sm shadow disabled:opacity-40"
+                    >
+                      {sim.active_session_id ? '▶️ Lanjutkan Ujian' : '🚀 Mulai Simulasi'}
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
@@ -235,6 +316,98 @@ export default function SimulationIndex() {
           </div>
         </div>
       )}
+
+      {/* Modal Kode Aktivasi */}
+      {redeemOpen && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              submitRedeem();
+            }}
+            className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl"
+          >
+            <h3 className="text-lg font-black text-gray-900">🎟️ Masukkan Kode Aktivasi</h3>
+            <p className="text-sm text-gray-600">
+              {redeemFor ? (
+                <>
+                  Masukkan kode untuk membuka <strong>{redeemFor.title}</strong>.
+                </>
+              ) : (
+                'Kode aktivasi akan membuka paket try out yang Anda beli di akun ini.'
+              )}{' '}
+              Setiap kode hanya bisa dipakai satu kali.
+            </p>
+            <input
+              type="text"
+              autoFocus
+              value={codeInput}
+              onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
+              placeholder="XXXX-XXXX-XXXX"
+              aria-label="Kode aktivasi"
+              autoComplete="off"
+              spellCheck={false}
+              maxLength={20}
+              className="w-full text-center font-mono font-black text-xl tracking-widest rounded-xl border-gray-300 uppercase"
+            />
+            {redeemError && <p className="text-xs font-bold text-rose-600">⚠️ {redeemError}</p>}
+            {redeemFor?.purchase_url && (
+              <p className="text-xs text-gray-500">
+                Belum punya kode?{' '}
+                <a
+                  href={redeemFor.purchase_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-bold text-purple-700 hover:underline"
+                >
+                  Lihat cara membeli →
+                </a>
+              </p>
+            )}
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setRedeemOpen(false)}
+                className="px-4 py-2 rounded-xl border border-gray-300 text-sm font-bold"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={redeeming || codeInput.trim().length < 12}
+                className="px-5 py-2 rounded-xl bg-purple-600 text-white text-sm font-black disabled:opacity-40"
+              >
+                {redeeming ? 'Memeriksa...' : 'Aktifkan'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </AuthenticatedLayout>
   );
+}
+
+function AccessBadge({ sim }: { sim: SimulationCatalogItem }) {
+  const base = 'px-2.5 py-1 rounded-full text-xs font-extrabold';
+  switch (sim.access_status) {
+    case 'active':
+      return (
+        <span className={`${base} bg-emerald-100 text-emerald-800`} title={sim.access_expires_at ?? undefined}>
+          ✓ Aktif
+          {sim.access_days_left === null || sim.access_days_left === undefined
+            ? ' · selamanya'
+            : ` · ${sim.access_days_left} hari lagi`}
+        </span>
+      );
+    case 'expired':
+      return <span className={`${base} bg-rose-100 text-rose-800`}>⌛ Masa aktif habis</span>;
+    case 'locked':
+      return (
+        <span className={`${base} bg-gray-100 text-gray-800`}>
+          🔒 {sim.price_label && sim.price_label !== 'Gratis' ? sim.price_label : 'Berbayar'}
+        </span>
+      );
+    default:
+      return <span className={`${base} bg-emerald-100 text-emerald-800`}>{sim.price_label || 'Gratis'}</span>;
+  }
 }

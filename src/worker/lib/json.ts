@@ -7,6 +7,17 @@ export function safeJsonParse<T>(raw: string | null | undefined, fallback: T): T
   }
 }
 
+/**
+ * SQLite datetime('now') menyimpan UTC tanpa zona ('YYYY-MM-DD HH:MM:SS').
+ * Ubah ke ISO ber-'Z' agar tidak dibaca sebagai jam lokal. Nilai lain dikembalikan apa adanya.
+ */
+export function sqliteUtcToIso(value: string): string;
+export function sqliteUtcToIso(value: string | null | undefined): string | null;
+export function sqliteUtcToIso(value: string | null | undefined): string | null {
+  if (!value) return null;
+  return /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value) ? `${value.replace(' ', 'T')}Z` : value;
+}
+
 export function formatDateId(iso: string | null | undefined): string {
   if (!iso) return '-';
   const d = new Date(iso);

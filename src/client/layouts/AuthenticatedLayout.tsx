@@ -70,6 +70,9 @@ export default function AuthenticatedLayout({ header, children }: Props) {
                     <Link to="/admin/simulations" className={navClass(isActive('/admin/simulations'))}>
                       🎯 Paket Try Out
                     </Link>
+                    <Link to="/admin/peserta" className={navClass(isActive('/admin/peserta'))}>
+                      👥 Peserta
+                    </Link>
                     <Link
                       to="/admin/live-quiz-questions"
                       className={navClass(isActive('/admin/live-quiz-questions'))}
@@ -162,6 +165,9 @@ export default function AuthenticatedLayout({ header, children }: Props) {
                 </Link>
                 <Link to="/admin/simulations" onClick={() => setMobileOpen(false)} className={mobileClass(isActive('/admin/simulations'))}>
                   🎯 Paket Try Out
+                </Link>
+                <Link to="/admin/peserta" onClick={() => setMobileOpen(false)} className={mobileClass(isActive('/admin/peserta'))}>
+                  👥 Peserta
                 </Link>
                 <Link to="/admin/live-quiz-questions" onClick={() => setMobileOpen(false)} className={mobileClass(isActive('/admin/live-quiz-questions'))}>
                   🎨 Bank Soal Kahoot

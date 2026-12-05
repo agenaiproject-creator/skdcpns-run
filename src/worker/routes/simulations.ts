@@ -6,6 +6,8 @@ import { stripOptionPoints } from '../../shared/skd';
 import type { QuestionOption } from '../../shared/types';
 import { formatDateId, formatDurationMinutes, safeJsonParse, shuffleArray } from '../lib/json';
 import { checkRateLimit, constantTimeEqual, resetRateLimit, sanitizeSelectedAnswers } from '../lib/security';
+import { daysRemaining, resolveAccessStatus, type AccessType } from '../../shared/access';
+import { getUserPackage, getUserPackages } from '../lib/access';
 
 const simulationRoutes = new Hono<AppHonoEnv>();
 simulationRoutes.use('*', requireAuth);
@@ -46,10 +48,17 @@ simulationRoutes.get('/simulations', async (c) => {
     end_time: string | null;
     is_active: number;
     questions_count: number;
+    access_type: AccessType;
+    purchase_url: string | null;
   }>();
+
+  const owned = await getUserPackages(c.env.DB, user.id);
+  const now = new Date();
 
   const simulations = [];
   for (const sim of simsRes.results || []) {
+    const ownedRow = { exists: owned.has(sim.id), expiresAt: owned.get(sim.id) ?? null };
+    const accessStatus = resolveAccessStatus(sim.access_type, ownedRow, now);
     let active = await c.env.DB.prepare(
       `SELECT id, started_at, duration_minutes
        FROM exam_sessions
@@ -89,6 +98,11 @@ simulationRoutes.get('/simulations', async (c) => {
       end_time: sim.end_time ? formatDateId(sim.end_time) : null,
       is_open: isSimulationOpen(sim),
       questions_count: sim.questions_count,
+      access_type: sim.access_type,
+      access_status: accessStatus,
+      access_expires_at: ownedRow.exists && ownedRow.expiresAt ? formatDateId(ownedRow.expiresAt) : null,
+      access_days_left: ownedRow.exists ? daysRemaining(ownedRow.expiresAt, now) : null,
+      purchase_url: sim.purchase_url,
       active_session_id: active?.id ?? null,
       completed_session: completed
         ? {
@@ -152,10 +166,46 @@ simulationRoutes.post('/simulations/start/:simulationId', async (c) => {
       randomize_questions: number;
       start_time: string | null;
       end_time: string | null;
+      access_type: AccessType;
     }>();
 
   if (!sim || !isSimulationOpen(sim)) {
     return c.json({ error: 'Ujian simulasi ini sedang tidak aktif atau di luar jadwal pelaksanaan.' }, 422);
+  }
+
+  // Ujian yang sedang berjalan selalu boleh dilanjutkan, walau akses paket habis di tengah ujian.
+  const active = await c.env.DB.prepare(
+    `SELECT id, started_at, duration_minutes
+     FROM exam_sessions
+     WHERE user_id = ? AND simulation_id = ? AND status = 'in_progress'
+     ORDER BY id DESC LIMIT 1`
+  )
+    .bind(user.id, sim.id)
+    .first<{ id: number; started_at: string; duration_minutes: number }>();
+
+  if (active) {
+    const expiresAt = new Date(active.started_at).getTime() + active.duration_minutes * 60_000;
+    if (Date.now() < expiresAt) {
+      return c.json({ session_id: active.id });
+    }
+    await finalizeExamSession(c.env.DB, active.id);
+  }
+
+  // Paket berbayar: wajib punya akses aktif (admin selalu boleh untuk uji coba).
+  if (sim.access_type === 'paid' && user.role !== 'admin') {
+    const status = resolveAccessStatus('paid', await getUserPackage(c.env.DB, user.id, sim.id), new Date());
+    if (status !== 'active') {
+      return c.json(
+        {
+          error:
+            status === 'expired'
+              ? 'Masa aktif paket ini sudah habis. Masukkan kode aktivasi baru untuk memperpanjang.'
+              : 'Paket ini berbayar. Masukkan kode aktivasi untuk membuka paket.',
+          access_status: status,
+        },
+        403
+      );
+    }
   }
 
   if (sim.token) {
@@ -174,23 +224,6 @@ simulationRoutes.post('/simulations/start/:simulationId', async (c) => {
       return c.json({ error: 'Token ujian tidak valid. Pastikan token yang Anda masukkan benar.' }, 422);
     }
     await resetRateLimit(c.env.DB, tokenRlKey);
-  }
-
-  const active = await c.env.DB.prepare(
-    `SELECT id, started_at, duration_minutes
-     FROM exam_sessions
-     WHERE user_id = ? AND simulation_id = ? AND status = 'in_progress'
-     ORDER BY id DESC LIMIT 1`
-  )
-    .bind(user.id, sim.id)
-    .first<{ id: number; started_at: string; duration_minutes: number }>();
-
-  if (active) {
-    const expiresAt = new Date(active.started_at).getTime() + active.duration_minutes * 60_000;
-    if (Date.now() < expiresAt) {
-      return c.json({ session_id: active.id });
-    }
-    await finalizeExamSession(c.env.DB, active.id);
   }
 
   const sqRes = await c.env.DB.prepare(

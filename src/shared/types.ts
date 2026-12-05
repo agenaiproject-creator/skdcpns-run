@@ -94,6 +94,16 @@ export interface SimulationCatalogItem {
   randomize_questions?: boolean;
   questions_count: number;
   participants_count?: number;
+  /** Akses paket: 'free' | 'paid'. */
+  access_type?: 'free' | 'paid';
+  /** Status akses peserta (halaman peserta). */
+  access_status?: 'free' | 'active' | 'expired' | 'locked';
+  access_expires_at?: string | null;
+  access_days_left?: number | null;
+  purchase_url?: string | null;
+  /** Ringkasan admin. */
+  members_count?: number;
+  codes_unused?: number;
   categories_summary?: TryoutCategoryBreakdown[];
   creator_name?: string;
   created_at?: string;

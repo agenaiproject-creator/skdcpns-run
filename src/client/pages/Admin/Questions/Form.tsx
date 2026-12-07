@@ -225,10 +225,10 @@ export default function AdminQuestionForm() {
       header={
         <div className="flex items-center justify-between">
           <h2 className="font-extrabold text-xl text-gray-900">
-            {isEdit ? `✏️ Edit Soal SKD #${id}` : '➕ Tambah Soal SKD Baru'}
+            {isEdit ? `Edit Soal SKD #${id}` : 'Tambah Soal SKD Baru'}
           </h2>
           <Link to="/admin/questions" className="px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-xl text-sm font-bold text-gray-700">
-            ⬅️ Kembali
+            Kembali
           </Link>
         </div>
       }
@@ -266,7 +266,7 @@ export default function AdminQuestionForm() {
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-black uppercase tracking-wider">
-                  📏 Skala Aktif: {subtestRule.label}
+                  Skala Aktif: {subtestRule.label}
                 </span>
                 <span className="px-2 py-0.5 rounded-full bg-white/80 font-black text-[11px]">
                   Maks {subtestRule.maxPointsPerQuestion} Poin/Soal
@@ -309,7 +309,7 @@ export default function AdminQuestionForm() {
               <label className="block text-sm font-bold text-gray-700 mb-1">Tipe Jawaban</label>
               {isTkp ? (
                 <div className="w-full px-3.5 py-2.5 rounded-xl bg-fuchsia-50 border border-fuchsia-200 text-fuchsia-900 font-bold text-sm">
-                  🎯 Single Choice — Skala Berbobot 1–5 (TKP)
+                  Single Choice — Skala Berbobot 1–5 (TKP)
                 </div>
               ) : (
                 <select
@@ -356,7 +356,7 @@ export default function AdminQuestionForm() {
                   }
                   className="text-xs font-bold text-fuchsia-700 hover:underline"
                 >
-                  🔄 Reset Skala 5→1
+                  Reset Skala 5→1
                 </button>
               ) : (
                 <button
@@ -378,10 +378,10 @@ export default function AdminQuestionForm() {
                 }`}
               >
                 {tkpScaleStatus.valid ? (
-                  <span>✅ Skala TKP valid: setiap nilai 1, 2, 3, 4, dan 5 dipakai tepat satu kali.</span>
+                  <span>Skala TKP valid: setiap nilai 1, 2, 3, 4, dan 5 dipakai tepat satu kali.</span>
                 ) : (
                   <span>
-                    ⚠️ Skala belum lengkap — pastikan nilai 1, 2, 3, 4, 5 tidak duplikat
+                    Skala belum lengkap — pastikan nilai 1, 2, 3, 4, 5 tidak duplikat
                     {tkpScaleStatus.missing.length > 0 && ` (belum ada: ${tkpScaleStatus.missing.join(', ')})`}.
                   </span>
                 )}
@@ -478,7 +478,7 @@ export default function AdminQuestionForm() {
               disabled={saving || (isTkp && !tkpScaleStatus.valid)}
               className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow disabled:opacity-50"
             >
-              {saving ? 'Menyimpan...' : '💾 Simpan Soal SKD'}
+              {saving ? 'Menyimpan...' : 'Simpan Soal SKD'}
             </button>
           </div>
         </form>

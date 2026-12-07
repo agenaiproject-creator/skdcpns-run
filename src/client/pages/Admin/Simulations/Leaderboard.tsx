@@ -35,7 +35,7 @@ export default function AdminSimulationLeaderboard() {
       header={
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="font-extrabold text-2xl text-gray-900">🏆 Leaderboard: {data?.simulation.title || '...'}</h2>
+            <h2 className="font-extrabold text-2xl text-gray-900">Leaderboard: {data?.simulation.title || '...'}</h2>
             {data && (
               <p className="text-xs text-gray-500">
                 Passing Grade: {data.simulation.passing_score} • {data.simulation.questions_count} Soal • {data.simulation.duration_minutes} Menit
@@ -43,7 +43,7 @@ export default function AdminSimulationLeaderboard() {
             )}
           </div>
           <Link to="/admin/simulations" className="px-4 py-2 bg-gray-100 rounded-xl text-sm font-bold text-gray-700">
-            ⬅️ Kembali
+            Kembali
           </Link>
         </div>
       }
@@ -81,7 +81,7 @@ export default function AdminSimulationLeaderboard() {
                             s.is_passed ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
                           }`}
                         >
-                          {s.is_passed ? '✅ LULUS' : '❌ TIDAK LULUS'}
+                          {s.is_passed ? 'LULUS' : 'TIDAK LULUS'}
                         </span>
                       </td>
                       <td className="py-3 px-4 text-right font-mono font-black text-indigo-700 text-base">{s.score}</td>

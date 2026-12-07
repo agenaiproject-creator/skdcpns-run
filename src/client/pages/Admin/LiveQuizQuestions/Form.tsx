@@ -106,7 +106,7 @@ export default function AdminLiveQuizQuestionForm() {
             { key: 'D', text: '' },
           ]);
         }
-        setMsg('✅ Soal tersimpan ke Bank Soal Kahoot! Silakan lanjut buat soal berikutnya.');
+        setMsg('Soal tersimpan ke Bank Soal Kahoot! Silakan lanjut buat soal berikutnya.');
         setSaving(false);
       } else {
         navigate('/admin/live-quiz-questions');
@@ -122,10 +122,10 @@ export default function AdminLiveQuizQuestionForm() {
       header={
         <div className="flex items-center justify-between">
           <h2 className="font-extrabold text-2xl text-gray-900">
-            {isEdit ? '✏️ Edit Soal Kahoot' : '🎨 Buat Soal Baru — Studio Kahoot'}
+            {isEdit ? 'Edit Soal Kahoot' : 'Buat Soal Baru — Studio Kahoot'}
           </h2>
           <Link to="/admin/live-quiz-questions" className="px-4 py-2 bg-gray-100 rounded-xl text-sm font-bold text-gray-700">
-            ⬅️ Kembali
+            Kembali
           </Link>
         </div>
       }
@@ -137,7 +137,7 @@ export default function AdminLiveQuizQuestionForm() {
           <div className="bg-white rounded-2xl border p-6 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="md:col-span-2">
-                <label className="block text-xs font-black uppercase text-gray-600 mb-1">🏷️ Topik / Paket Event *</label>
+                <label className="block text-xs font-black uppercase text-gray-600 mb-1">Topik / Paket Event *</label>
                 <input
                   type="text"
                   value={topic}
@@ -147,7 +147,7 @@ export default function AdminLiveQuizQuestionForm() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-black uppercase text-gray-600 mb-1">⏱️ Default Timer</label>
+                <label className="block text-xs font-black uppercase text-gray-600 mb-1">Default Timer</label>
                 <select value={timeLimit} onChange={(e) => setTimeLimit(Number(e.target.value))} className="w-full rounded-xl border-gray-300 font-bold">
                   {[10, 15, 20, 30, 45, 60].map((v) => <option key={v} value={v}>{v} Detik</option>)}
                 </select>
@@ -156,9 +156,9 @@ export default function AdminLiveQuizQuestionForm() {
 
             <div className="grid grid-cols-3 gap-3">
               {([
-                ['single', '🎯 4 Warna (1 Benar)'],
-                ['true_false', '☯️ Benar / Salah'],
-                ['multiple', '☑️ Pilihan Kompleks'],
+                ['single', '4 Warna (1 Benar)'],
+                ['true_false', 'Benar / Salah'],
+                ['multiple', 'Pilihan Kompleks'],
               ] as const).map(([val, label]) => (
                 <button
                   key={val}
@@ -234,7 +234,7 @@ export default function AdminLiveQuizQuestionForm() {
               rows={2}
               value={explanation}
               onChange={(e) => setExplanation(e.target.value)}
-              placeholder="💡 Penjelasan / Fakta Menarik (opsional)..."
+              placeholder="Penjelasan / Fakta Menarik (opsional)..."
               className="w-full rounded-xl bg-white/95 text-slate-900 text-sm border-0"
             />
           </div>
@@ -247,7 +247,7 @@ export default function AdminLiveQuizQuestionForm() {
                 onClick={(e) => submit(e, true)}
                 className="px-6 py-3 rounded-xl bg-indigo-600 text-white font-extrabold text-sm"
               >
-                💾 Simpan & Buat Lagi
+                Simpan & Buat Lagi
               </button>
             )}
             <button
@@ -255,7 +255,7 @@ export default function AdminLiveQuizQuestionForm() {
               disabled={saving}
               className="px-7 py-3 rounded-xl bg-gradient-to-r from-fuchsia-600 to-indigo-600 text-white font-black text-sm shadow-lg"
             >
-              ✅ Simpan ke Bank Soal Kahoot
+              Simpan ke Bank Soal Kahoot
             </button>
           </div>
         </form>

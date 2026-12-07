@@ -1,5 +1,6 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import type { AppHonoEnv } from '../env';
+import { logAccountEvent } from '../lib/accountLog';
 import { requireAuth } from '../middleware/auth';
 import { finalizeExamSession } from './practice';
 import { stripOptionPoints } from '../../shared/skd';
@@ -35,6 +36,49 @@ function isSimulationOpen(sim: {
   if (sim.start_time && now < new Date(sim.start_time).getTime()) return false;
   if (sim.end_time && now > new Date(sim.end_time).getTime()) return false;
   return true;
+}
+
+/* ------------------------------------------------------------------ */
+/* Kunci perangkat ujian: satu ujian hanya bisa dikerjakan di satu     */
+/* perangkat pada satu waktu. Perangkat lain bisa mengambil alih,      */
+/* dan setiap perpindahan dicatat.                                     */
+/* ------------------------------------------------------------------ */
+const EXAM_OTHER_DEVICE_MESSAGE =
+  'Ujian ini sedang dikerjakan di perangkat lain. Pindahkan ke perangkat ini untuk melanjutkan.';
+
+async function examDeviceState(
+  c: Context<AppHonoEnv>,
+  examId: number,
+  holder: string | null
+): Promise<{ ok: true } | { ok: false; deviceLabel: string | null }> {
+  const current = c.get('sessionId');
+  if (holder === current) return { ok: true };
+
+  if (holder) {
+    const owner = await c.env.DB.prepare(
+      'SELECT device_label, revoked_reason, expires_at FROM sessions WHERE id = ?'
+    )
+      .bind(holder)
+      .first<{ device_label: string | null; revoked_reason: string | null; expires_at: string }>();
+    const ownerActive = owner && !owner.revoked_reason && new Date(owner.expires_at).getTime() > Date.now();
+    if (ownerActive) return { ok: false, deviceLabel: owner.device_label };
+  }
+
+  // Belum dipegang perangkat mana pun, atau perangkat lama sudah logout/dikeluarkan:
+  // perangkat ini mengambil ujian tanpa dihitung sebagai perpindahan.
+  await c.env.DB.prepare(
+    'UPDATE exam_sessions SET device_session_id = ? WHERE id = ? AND device_session_id IS ?'
+  )
+    .bind(current, examId, holder)
+    .run();
+  return { ok: true };
+}
+
+function examOtherDeviceResponse(c: Context<AppHonoEnv>, deviceLabel: string | null) {
+  return c.json(
+    { error: EXAM_OTHER_DEVICE_MESSAGE, code: 'exam_other_device', device_label: deviceLabel },
+    409
+  );
 }
 
 // Katalog ujian simulasi peserta + riwayat
@@ -236,6 +280,30 @@ simulationRoutes.post('/simulations/start/:simulationId', async (c) => {
     await finalizeExamSession(c.env.DB, active.id);
   }
 
+  // Hanya satu ujian aktif per akun: selesaikan dulu ujian paket lain yang sedang berjalan.
+  const otherActive = await c.env.DB.prepare(
+    `SELECT es.id, es.started_at, es.duration_minutes, s.title
+     FROM exam_sessions es
+     JOIN simulations s ON s.id = es.simulation_id
+     WHERE es.user_id = ? AND es.status = 'in_progress' AND es.simulation_id != ?`
+  )
+    .bind(user.id, sim.id)
+    .all<{ id: number; started_at: string; duration_minutes: number; title: string }>();
+  for (const other of otherActive.results || []) {
+    const otherEnds = new Date(other.started_at).getTime() + other.duration_minutes * 60_000;
+    if (Date.now() < otherEnds) {
+      return c.json(
+        {
+          error: `Selesaikan dulu Try Out "${other.title}" yang sedang berjalan sebelum memulai paket lain.`,
+          code: 'other_exam_active',
+          active_session_id: other.id,
+        },
+        409
+      );
+    }
+    await finalizeExamSession(c.env.DB, other.id);
+  }
+
   const ownedPkg = await getUserPackage(c.env.DB, user.id, sim.id);
 
   // Paket berbayar: wajib punya akses aktif (admin selalu boleh untuk uji coba).
@@ -307,10 +375,13 @@ simulationRoutes.post('/simulations/start/:simulationId', async (c) => {
 
   // INSERT bersyarat: kuota dicek ulang dalam satu pernyataan agar dua klik bersamaan tidak membuat 2 sesi.
   const session = await c.env.DB.prepare(
-    `INSERT INTO exam_sessions (user_id, category_id, simulation_id, started_at, duration_minutes, total_questions, correct_answers_count, score, status)
-     SELECT ?, NULL, ?, ?, ?, ?, 0, 0, 'in_progress'
-     WHERE ? IS NULL
-        OR (SELECT COUNT(*) FROM exam_sessions WHERE user_id = ? AND simulation_id = ?) < ?
+    `INSERT INTO exam_sessions (user_id, category_id, simulation_id, started_at, duration_minutes, total_questions, correct_answers_count, score, status, device_session_id)
+     SELECT ?, NULL, ?, ?, ?, ?, 0, 0, 'in_progress', ?
+     WHERE (? IS NULL
+        OR (SELECT COUNT(*) FROM exam_sessions WHERE user_id = ? AND simulation_id = ?) < ?)
+       AND NOT EXISTS (
+         SELECT 1 FROM exam_sessions WHERE user_id = ? AND simulation_id IS NOT NULL AND status = 'in_progress'
+       )
      RETURNING id`
   )
     .bind(
@@ -319,19 +390,25 @@ simulationRoutes.post('/simulations/start/:simulationId', async (c) => {
       new Date().toISOString(),
       sim.duration_minutes,
       qIds.length,
+      c.get('sessionId'),
       attemptLimit,
       user.id,
       sim.id,
-      attemptLimit
+      attemptLimit,
+      user.id
     )
     .first<{ id: number }>();
 
-  if (!session && attemptLimit !== null) {
-    return c.json({ error: limitMessage, attempts_left: 0 }, 403);
-  }
-
   if (!session) {
-    return c.json({ error: 'Gagal memulai simulasi.' }, 500);
+    // Kalah balapan dengan klik "Mulai" dari perangkat lain: arahkan ke ujian yang sudah berjalan.
+    const running = await c.env.DB.prepare(
+      `SELECT id FROM exam_sessions WHERE user_id = ? AND simulation_id = ? AND status = 'in_progress' ORDER BY id DESC LIMIT 1`
+    )
+      .bind(user.id, sim.id)
+      .first<{ id: number }>();
+    if (running) return c.json({ session_id: running.id });
+    if (attemptLimit !== null) return c.json({ error: limitMessage, attempts_left: 0 }, 403);
+    return c.json({ error: 'Selesaikan dulu ujian yang sedang berjalan.', code: 'other_exam_active' }, 409);
   }
 
   const stmts = qIds.map((qId, idx) =>
@@ -368,6 +445,7 @@ simulationRoutes.get('/simulations/:sessionId', async (c) => {
       duration_minutes: number;
       total_questions: number;
       status: string;
+      device_session_id: string | null;
     }>();
 
   if (!session || session.user_id !== user.id) {
@@ -377,6 +455,9 @@ simulationRoutes.get('/simulations/:sessionId', async (c) => {
   if (session.status === 'completed') {
     return c.json({ redirect_review: true, session_id: session.id });
   }
+
+  const device = await examDeviceState(c, session.id, session.device_session_id);
+  if (!device.ok) return examOtherDeviceResponse(c, device.deviceLabel);
 
   const expiresAt = new Date(session.started_at).getTime() + session.duration_minutes * 60_000;
   const remainingSeconds = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
@@ -445,14 +526,24 @@ simulationRoutes.post('/simulations/:sessionId/answer', async (c) => {
   const body = await c.req.json<{ answer_id?: number; selected_answers?: unknown; is_doubtful?: boolean }>();
 
   const session = await c.env.DB.prepare(
-    'SELECT id, user_id, status, started_at, duration_minutes FROM exam_sessions WHERE id = ?'
+    'SELECT id, user_id, status, started_at, duration_minutes, device_session_id FROM exam_sessions WHERE id = ?'
   )
     .bind(sessionId)
-    .first<{ id: number; user_id: number; status: string; started_at: string; duration_minutes: number }>();
+    .first<{
+      id: number;
+      user_id: number;
+      status: string;
+      started_at: string;
+      duration_minutes: number;
+      device_session_id: string | null;
+    }>();
 
   if (!session || session.user_id !== user.id || session.status !== 'in_progress') {
     return c.json({ error: 'Sesi tidak valid.' }, 403);
   }
+
+  const device = await examDeviceState(c, session.id, session.device_session_id);
+  if (!device.ok) return examOtherDeviceResponse(c, device.deviceLabel);
 
   const expiresAt = new Date(session.started_at).getTime() + session.duration_minutes * 60_000;
   if (Date.now() >= expiresAt) {
@@ -504,19 +595,90 @@ simulationRoutes.post('/simulations/:sessionId/finish', async (c) => {
   const user = c.get('user');
   const sessionId = Number(c.req.param('sessionId'));
 
-  const session = await c.env.DB.prepare('SELECT id, user_id, status FROM exam_sessions WHERE id = ?')
+  const session = await c.env.DB.prepare(
+    'SELECT id, user_id, status, device_session_id FROM exam_sessions WHERE id = ?'
+  )
     .bind(sessionId)
-    .first<{ id: number; user_id: number; status: string }>();
+    .first<{ id: number; user_id: number; status: string; device_session_id: string | null }>();
 
   if (!session || session.user_id !== user.id) {
     return c.json({ error: 'Akses tidak diizinkan.' }, 403);
   }
 
   if (session.status !== 'completed') {
+    const device = await examDeviceState(c, session.id, session.device_session_id);
+    if (!device.ok) return examOtherDeviceResponse(c, device.deviceLabel);
     await finalizeExamSession(c.env.DB, session.id);
   }
 
   return c.json({ success: true, session_id: session.id });
+});
+
+// Cek berkala dari ruang ujian: apakah perangkat ini masih memegang ujian?
+simulationRoutes.get('/simulations/:sessionId/device', async (c) => {
+  const user = c.get('user');
+  const session = await c.env.DB.prepare(
+    'SELECT id, user_id, status, device_session_id FROM exam_sessions WHERE id = ?'
+  )
+    .bind(Number(c.req.param('sessionId')))
+    .first<{ id: number; user_id: number; status: string; device_session_id: string | null }>();
+  if (!session || session.user_id !== user.id) {
+    return c.json({ error: 'Akses tidak diizinkan.' }, 403);
+  }
+  if (session.status !== 'in_progress') return c.json({ ok: true, finished: true });
+  const device = await examDeviceState(c, session.id, session.device_session_id);
+  if (!device.ok) return examOtherDeviceResponse(c, device.deviceLabel);
+  return c.json({ ok: true });
+});
+
+// Pindahkan ujian yang sedang berjalan ke perangkat ini (perangkat lama otomatis terkunci).
+simulationRoutes.post('/simulations/:sessionId/take-over', async (c) => {
+  const user = c.get('user');
+  const current = c.get('sessionId');
+  const session = await c.env.DB.prepare(
+    `SELECT es.id, es.user_id, es.status, es.started_at, es.duration_minutes, es.device_session_id,
+            es.device_switch_count, s.title
+     FROM exam_sessions es LEFT JOIN simulations s ON s.id = es.simulation_id
+     WHERE es.id = ?`
+  )
+    .bind(Number(c.req.param('sessionId')))
+    .first<{
+      id: number;
+      user_id: number;
+      status: string;
+      started_at: string;
+      duration_minutes: number;
+      device_session_id: string | null;
+      device_switch_count: number;
+      title: string | null;
+    }>();
+  if (!session || session.user_id !== user.id) {
+    return c.json({ error: 'Akses tidak diizinkan.' }, 403);
+  }
+  if (session.status !== 'in_progress') {
+    return c.json({ ok: true, finished: true });
+  }
+  const endsAt = new Date(session.started_at).getTime() + session.duration_minutes * 60_000;
+  if (Date.now() >= endsAt) {
+    await finalizeExamSession(c.env.DB, session.id);
+    return c.json({ ok: true, finished: true });
+  }
+  if (session.device_session_id === current) return c.json({ ok: true });
+
+  await c.env.DB.prepare(
+    'UPDATE exam_sessions SET device_session_id = ?, device_switch_count = device_switch_count + 1 WHERE id = ?'
+  )
+    .bind(current, session.id)
+    .run();
+  await logAccountEvent(
+    c,
+    user.id,
+    'exam_device_switch',
+    `Ujian #${session.id}${session.title ? ` (${session.title})` : ''} dipindah ke perangkat ini (perpindahan ke-${
+      session.device_switch_count + 1
+    }).`
+  );
+  return c.json({ ok: true, switched: true });
 });
 
 // Review hasil simulasi + passing grade + pembahasan

@@ -39,24 +39,21 @@ export default function AdminSimulationsIndex() {
       header={
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-extrabold text-2xl text-gray-900">🎯 Manajemen Paket Try Out</h2>
-            <p className="text-sm text-gray-500">
-              Buat paket Try Out SKD, atur akses gratis/berbayar, kode aktivasi, tampilan Landing Page, passing grade &
-              pantau leaderboard.
-            </p>
+            <h2 className="font-extrabold text-2xl text-gray-900">Paket Try Out</h2>
+            <p className="text-sm text-gray-500">Atur paket, akses berbayar, kode aktivasi, dan leaderboard.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Link
-              to="/#paket-tryout"
+              to="/#paket"
               className="px-4 py-2.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 font-bold text-sm rounded-xl shadow-sm"
             >
-              👁️ Lihat Landing Page
+              Lihat Landing Page
             </Link>
             <Link
               to="/admin/simulations/create"
               className="px-5 py-2.5 bg-purple-600 hover:bg-purple-700 text-white font-bold text-sm rounded-xl shadow"
             >
-              ➕ Buat Paket Try Out
+              Buat Paket Try Out
             </Link>
           </div>
         </div>
@@ -76,7 +73,7 @@ export default function AdminSimulationsIndex() {
               to="/admin/simulations/create"
               className="inline-block px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white font-bold text-sm rounded-xl shadow"
             >
-              ➕ Buat Paket Try Out Pertama
+              Buat Paket Try Out Pertama
             </Link>
           </div>
         ) : (
@@ -91,7 +88,7 @@ export default function AdminSimulationsIndex() {
                           sim.is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-600'
                         }`}
                       >
-                        {sim.is_active ? '🟢 Aktif' : '⚪ Nonaktif'}
+                        {sim.is_active ? 'Aktif' : 'Nonaktif'}
                       </span>
                       <span
                         className={`px-2.5 py-1 rounded-full text-xs font-extrabold ${
@@ -100,7 +97,7 @@ export default function AdminSimulationsIndex() {
                             : 'bg-slate-100 text-slate-500'
                         }`}
                       >
-                        {sim.show_on_landing ? '🌐 Tampil di Landing' : '🔒 Tersembunyi'}
+                        {sim.show_on_landing ? 'Tampil di Landing' : 'Tersembunyi'}
                       </span>
                       {sim.badge && (
                         <span className="px-2.5 py-1 rounded-full text-xs font-black bg-fuchsia-100 text-fuchsia-800 uppercase">
@@ -112,16 +109,16 @@ export default function AdminSimulationsIndex() {
                     <div className="flex items-center gap-1.5">
                       {sim.access_type === 'paid' ? (
                         <span className="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-800 font-extrabold text-xs">
-                          🔒 Berbayar · {sim.price_label || '-'}
+                          Berbayar · {sim.price_label || '-'}
                         </span>
                       ) : (
                         <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-extrabold text-xs">
-                          🆓 {sim.price_label || 'Gratis'}
+                          {sim.price_label || 'Gratis'}
                         </span>
                       )}
                       {sim.token && (
                         <span className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 font-mono font-bold text-xs">
-                          🔑 {sim.token}
+                          {sim.token}
                         </span>
                       )}
                     </div>
@@ -159,21 +156,21 @@ export default function AdminSimulationsIndex() {
                 <div className="pt-3 border-t flex flex-wrap items-center gap-2">
                   <Link
                     to={`/admin/simulations/${sim.id}`}
-                    className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs"
+                    className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs"
                   >
-                    🏆 Leaderboard
+                    Leaderboard
                   </Link>
                   <Link
                     to={`/admin/simulations/${sim.id}/edit`}
                     className="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs"
                   >
-                    ✏️ Edit
+                    Edit
                   </Link>
                   <Link
                     to={`/admin/simulations/${sim.id}/akses`}
                     className="px-3.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 font-bold text-xs"
                   >
-                    🎟️ Akses &amp; Kode
+                    Akses &amp; Kode
                   </Link>
                   <button
                     type="button"

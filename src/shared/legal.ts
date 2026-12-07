@@ -5,7 +5,7 @@
  */
 export const LEGAL = {
   /** Nama layanan yang tampil di dokumen. */
-  siteName: 'SKD CPNS & Live Quiz',
+  siteName: 'Try Out SKD',
   /** Nama pengelola / usaha (perorangan atau badan usaha), mis. "CV Contoh Jaya". */
   operatorName: null as string | null,
   /** Email layanan pelanggan, mis. "cs@domainanda.com". */
@@ -15,7 +15,7 @@ export const LEGAL = {
   /** Kota/alamat usaha (opsional, biasanya diminta payment gateway). */
   address: null as string | null,
   /** Tanggal dokumen mulai berlaku. */
-  effectiveDate: '6 Desember 2026',
+  effectiveDate: '7 Desember 2026',
   /** Batas hari pengajuan refund untuk kode voucher yang BELUM diaktifkan. */
   refundWindowDays: 7,
 };

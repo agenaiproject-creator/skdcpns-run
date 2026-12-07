@@ -30,7 +30,7 @@ export default function AdminLiveQuizIndex() {
       header={
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="font-extrabold text-2xl text-gray-900">⚡ Manajemen Event Live Quiz (Mode Kahoot)</h2>
+            <h2 className="font-extrabold text-2xl text-gray-900">Manajemen Event Live Quiz (Mode Kahoot)</h2>
             <p className="text-sm text-gray-500">Real-time WebSocket via Cloudflare Durable Objects — siap ratusan peserta serentak.</p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -38,13 +38,13 @@ export default function AdminLiveQuizIndex() {
               to="/admin/live-quiz-questions"
               className="px-4 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold text-sm rounded-xl"
             >
-              🎨 Bank Soal Kahoot ({totalBank} Soal)
+              Bank Soal Kahoot ({totalBank} Soal)
             </Link>
             <Link
               to="/admin/live-quiz/create"
               className="px-5 py-2.5 bg-gradient-to-r from-fuchsia-600 to-indigo-600 text-white font-bold text-sm rounded-xl shadow"
             >
-              ➕ Buat Event Live Quiz Baru
+              Buat Event Live Quiz Baru
             </Link>
           </div>
         </div>
@@ -56,7 +56,7 @@ export default function AdminLiveQuizIndex() {
             <div className="text-5xl mb-3">🎯</div>
             <h3 className="font-extrabold text-lg">Belum Ada Event Live Quiz</h3>
             <Link to="/admin/live-quiz/create" className="inline-block mt-4 px-5 py-2.5 bg-fuchsia-600 text-white font-bold rounded-xl text-sm">
-              ➕ Buat Event Pertama
+              Buat Event Pertama
             </Link>
           </div>
         ) : (
@@ -86,7 +86,7 @@ export default function AdminLiveQuizIndex() {
                     to={`/admin/live-quiz/${room.id}/host`}
                     className="flex-1 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold text-center"
                   >
-                    🖥️ Buka Layar Host
+                    Buka Layar Host
                   </Link>
                   <button type="button" onClick={() => handleDelete(room)} className="p-2 text-rose-500 hover:bg-rose-50 rounded-xl">
                     🗑️

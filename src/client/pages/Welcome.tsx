@@ -3,309 +3,440 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
 import { LegalFooterLinks } from './Legal';
+import { LEGAL } from '../../shared/legal';
 import type { PublicTryoutsResponse, SimulationCatalogItem } from '../../shared/types';
+
+const BRAND = LEGAL.siteName;
+
+/* Ikon garis sederhana (gaya Heroicons outline). */
+const ICON_PATHS = {
+  clock: 'M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z',
+  chart: 'M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z',
+  book: 'M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25',
+  scale: 'M12 3v17.25m0 0c-1.472 0-2.882.265-4.185.75M12 20.25c1.472 0 2.882.265 4.185.75M18.75 4.97A48.416 48.416 0 0012 4.5c-2.291 0-4.545.16-6.75.47m13.5 0c1.01.143 2.01.317 3 .52m-3-.52l2.62 10.726c.122.499-.106 1.028-.589 1.202a5.988 5.988 0 01-2.031.352 5.988 5.988 0 01-2.031-.352c-.483-.174-.711-.703-.59-1.202L18.75 4.971zm-16.5.52c.99-.203 1.99-.377 3-.52m0 0l2.62 10.726c.122.499-.106 1.028-.589 1.202a5.989 5.989 0 01-2.031.352 5.989 5.989 0 01-2.031-.352c-.483-.174-.711-.703-.59-1.202L5.25 4.971z',
+  trophy: 'M16.5 18.75h-9m9 0a3 3 0 013 3h-15a3 3 0 013-3m9 0v-3.375c0-.621-.503-1.125-1.125-1.125h-.871M7.5 18.75v-3.375c0-.621.504-1.125 1.125-1.125h.872m5.007 0H9.497m5.007 0a7.454 7.454 0 01-.982-3.172M9.497 14.25a7.454 7.454 0 00.981-3.172M5.25 4.236c-.982.143-1.954.317-2.916.52A6.003 6.003 0 007.73 9.728M5.25 4.236V4.5c0 2.108.966 3.99 2.48 5.228M5.25 4.236V2.721C7.456 2.41 9.71 2.25 12 2.25c2.291 0 4.545.16 6.75.47v1.516M7.73 9.728a6.726 6.726 0 002.748 1.35m8.272-6.842V4.5c0 2.108-.966 3.99-2.48 5.228m2.48-5.492a46.32 46.32 0 012.916.52 6.003 6.003 0 01-5.395 4.972m0 0a6.726 6.726 0 01-2.749 1.35m0 0a6.772 6.772 0 01-3.044 0',
+  device: 'M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3',
+  check: 'M4.5 12.75l6 6 9-13.5',
+};
+
+function Icon({ name, className = 'w-5 h-5' }: { name: keyof typeof ICON_PATHS; className?: string }) {
+  return (
+    <svg className={className} fill="none" viewBox="0 0 24 24" strokeWidth={1.6} stroke="currentColor" aria-hidden="true">
+      <path strokeLinecap="round" strokeLinejoin="round" d={ICON_PATHS[name]} />
+    </svg>
+  );
+}
+
+const FEATURES: { icon: keyof typeof ICON_PATHS; title: string; desc: string }[] = [
+  {
+    icon: 'clock',
+    title: 'Rasakan suasana CAT sebenarnya',
+    desc: '110 soal dalam 100 menit dengan timer berjalan, navigasi nomor soal, dan tanda ragu-ragu seperti di lokasi ujian.',
+  },
+  {
+    icon: 'chart',
+    title: 'Nilai keluar saat itu juga',
+    desc: 'Skor TWK, TIU, dan TKP langsung dihitung dan dibandingkan dengan nilai ambang batas. Anda tahu posisi Anda tanpa menunggu.',
+  },
+  {
+    icon: 'book',
+    title: 'Pembahasan di setiap soal',
+    desc: 'Pahami alasan di balik jawaban yang benar, supaya kesalahan yang sama tidak terulang di ujian sesungguhnya.',
+  },
+  {
+    icon: 'scale',
+    title: 'TKP dinilai bertingkat 1–5',
+    desc: 'Setiap pilihan jawaban TKP punya bobot berbeda, sama seperti penilaian resmi. Bukan sekadar benar atau salah.',
+  },
+  {
+    icon: 'trophy',
+    title: 'Ranking nasional',
+    desc: 'Bandingkan skor Anda dengan peserta lain dari seluruh Indonesia di setiap Try Out Akbar.',
+  },
+  {
+    icon: 'device',
+    title: 'Cukup dari HP',
+    desc: 'Tidak perlu instal aplikasi. Buka dari browser HP atau laptop, kapan pun Anda siap.',
+  },
+];
+
+const STEPS = [
+  { title: 'Buat akun gratis', desc: 'Daftar dengan email atau akun Google dalam hitungan detik.' },
+  { title: 'Pilih paket Try Out', desc: 'Paket gratis bisa langsung dikerjakan. Paket premium dibuka dengan kode aktivasi.' },
+  { title: 'Kerjakan & evaluasi', desc: 'Lihat nilai per subtes, pembahasan, dan peringkat Anda setelah selesai.' },
+];
+
+const FAQS: { q: string; a: string; link?: { to: string; label: string } }[] = [
+  {
+    q: 'Apakah soalnya sesuai format SKD CPNS terbaru?',
+    a: 'Ya. Setiap paket memakai komposisi standar SKD: 30 soal TWK, 35 soal TIU, dan 45 soal TKP dengan waktu 100 menit, dinilai dengan nilai ambang batas yang berlaku.',
+  },
+  {
+    q: 'Bagaimana cara membuka paket premium?',
+    a: 'Beli kode aktivasi lewat tautan pembelian di halaman paket, lalu masukkan kodenya di menu Try Out setelah Anda masuk. Paket langsung terbuka di akun Anda.',
+  },
+  {
+    q: 'Kapan pembahasan bisa dilihat?',
+    a: 'Langsung setelah Anda selesai mengerjakan. Khusus Try Out Akbar, pembahasan dibuka setelah periode event berakhir agar ranking tetap adil.',
+  },
+  {
+    q: 'Apakah bisa dikerjakan dari HP?',
+    a: 'Bisa. Tampilan menyesuaikan layar HP, dan jawaban tersimpan otomatis sehingga aman bila koneksi sempat terputus.',
+  },
+  {
+    q: 'Bagaimana jika ada kendala pembayaran?',
+    a: 'Ketentuan pengembalian dana kami jelaskan di halaman Kebijakan Refund.',
+    link: { to: '/kebijakan-refund', label: 'Baca Kebijakan Refund' },
+  },
+];
+
+/** Contoh tampilan hasil — ilustrasi produk di hero. */
+function ResultPreview() {
+  const rows = [
+    { name: 'TWK', score: 95, pass: 65, max: 150 },
+    { name: 'TIU', score: 110, pass: 80, max: 175 },
+    { name: 'TKP', score: 172, pass: 166, max: 225 },
+  ];
+  return (
+    <div className="relative">
+      <div className="absolute -inset-4 rounded-[2rem] bg-blue-100/60 blur-2xl" aria-hidden="true" />
+      <div className="relative rounded-2xl bg-white border border-slate-200 shadow-xl shadow-blue-900/5 p-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <div className="text-xs font-medium text-slate-500">Contoh hasil Try Out</div>
+            <div className="mt-0.5 text-3xl font-semibold tracking-tight text-slate-900 tabular-nums">
+              377<span className="text-base font-normal text-slate-400"> / 550</span>
+            </div>
+          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+            <Icon name="check" className="w-3.5 h-3.5" /> Lulus ambang batas
+          </span>
+        </div>
+        <div className="mt-6 space-y-4">
+          {rows.map((r) => (
+            <div key={r.name}>
+              <div className="flex items-baseline justify-between text-sm">
+                <span className="font-medium text-slate-700">{r.name}</span>
+                <span className="tabular-nums text-slate-900">
+                  {r.score} <span className="text-xs text-slate-400">· min. {r.pass}</span>
+                </span>
+              </div>
+              <div className="relative mt-1.5 h-2 rounded-full bg-slate-100">
+                <div className="h-2 rounded-full bg-blue-600" style={{ width: `${(r.score / r.max) * 100}%` }} />
+                <div
+                  className="absolute top-[-3px] h-[14px] w-[2px] rounded bg-slate-400"
+                  style={{ left: `${(r.pass / r.max) * 100}%` }}
+                  title={`Ambang batas ${r.pass}`}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="mt-6 grid grid-cols-2 gap-3 border-t border-slate-100 pt-4 text-sm">
+          <div>
+            <div className="text-xs text-slate-500">Peringkat nasional</div>
+            <div className="font-semibold text-slate-900">#128</div>
+          </div>
+          <div>
+            <div className="text-xs text-slate-500">Perlu diperkuat</div>
+            <div className="font-semibold text-slate-900">Deret angka</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PackageCard({ pkg, user }: { pkg: SimulationCatalogItem; user: ReturnType<typeof useAuth>['user'] }) {
+  const isFree = (pkg.price_label || 'Gratis').toLowerCase().includes('gratis');
+  const cta =
+    user?.role === 'admin'
+      ? { to: `/admin/simulations/${pkg.id}/edit`, label: 'Edit paket' }
+      : user
+        ? { to: '/simulasi', label: isFree ? 'Kerjakan sekarang' : 'Buka paket ini' }
+        : { to: '/register', label: isFree ? 'Daftar & kerjakan' : 'Daftar & ikuti' };
+
+  return (
+    <div className="group flex flex-col rounded-2xl bg-white border border-slate-200 p-6 transition hover:border-blue-300 hover:shadow-lg hover:shadow-blue-900/5">
+      <div className="flex items-center gap-2 min-h-[24px]">
+        {pkg.badge && (
+          <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-blue-700">
+            {pkg.badge}
+          </span>
+        )}
+        {!pkg.is_open && (
+          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
+            {pkg.start_time ? `Mulai ${pkg.start_time}` : 'Segera dibuka'}
+          </span>
+        )}
+      </div>
+
+      <h3 className="mt-3 text-lg font-semibold leading-snug text-slate-900">{pkg.title}</h3>
+      <p className="mt-2 text-sm leading-relaxed text-slate-600 line-clamp-3">
+        {pkg.description ||
+          'Simulasi SKD CPNS berbasis CAT dengan penilaian otomatis, nilai ambang batas, dan pembahasan lengkap.'}
+      </p>
+
+      <dl className="mt-5 grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-3 text-center">
+        <div>
+          <dt className="text-[11px] text-slate-500">Soal</dt>
+          <dd className="text-sm font-semibold text-slate-900 tabular-nums">{pkg.questions_count}</dd>
+        </div>
+        <div>
+          <dt className="text-[11px] text-slate-500">Durasi</dt>
+          <dd className="text-sm font-semibold text-slate-900 tabular-nums">{pkg.duration_minutes} mnt</dd>
+        </div>
+        <div>
+          <dt className="text-[11px] text-slate-500">Passing grade</dt>
+          <dd className="text-sm font-semibold text-slate-900 tabular-nums">{pkg.passing_score}</dd>
+        </div>
+      </dl>
+
+      <div className="mt-auto pt-6 flex items-end justify-between gap-4">
+        <div>
+          <div className="text-[11px] text-slate-500">Harga</div>
+          <div className="text-xl font-semibold tracking-tight text-slate-900">{pkg.price_label || 'Gratis'}</div>
+        </div>
+        <Link
+          to={cta.to}
+          className="shrink-0 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
+        >
+          {cta.label}
+        </Link>
+      </div>
+    </div>
+  );
+}
 
 export default function Welcome() {
   const { user } = useAuth();
   const [packages, setPackages] = useState<SimulationCatalogItem[]>([]);
-  const [stats, setStats] = useState<PublicTryoutsResponse['stats'] | null>(null);
   const [loadingPackages, setLoadingPackages] = useState(true);
 
   useEffect(() => {
     apiFetch<PublicTryoutsResponse>('/api/public/tryouts')
-      .then((res) => {
-        setPackages(res.packages || []);
-        setStats(res.stats || null);
-      })
+      .then((res) => setPackages(res.packages || []))
       .catch(() => {})
       .finally(() => setLoadingPackages(false));
   }, []);
 
+  const dashboardPath = user?.role === 'admin' ? '/admin/dashboard' : '/simulasi';
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-950 via-slate-900 to-purple-950 text-white flex flex-col">
-      <nav className="max-w-7xl w-full mx-auto px-6 py-5 flex items-center justify-between">
-        <div className="flex items-center gap-2.5 font-black text-xl tracking-tight">
-          <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-fuchsia-500 to-indigo-500 flex items-center justify-center shadow-lg">
-            ⚡
-          </span>
-          <span>SKD CPNS & Live Quiz</span>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <a
-            href="#paket-tryout"
-            className="hidden sm:inline-flex px-3.5 py-2 rounded-xl text-sm font-bold text-slate-200 hover:text-amber-300 hover:bg-white/10 transition"
-          >
-            🎯 Paket Try Out
-          </a>
-          {user ? (
-            <Link
-              to={user.role === 'admin' ? '/admin/dashboard' : '/simulasi'}
-              className="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm shadow transition"
-            >
-              Masuk Dashboard →
-            </Link>
-          ) : (
-            <>
-              <Link
-                to="/login"
-                className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 font-bold text-sm transition"
-              >
-                Masuk
-              </Link>
-              <Link
-                to="/register"
-                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-fuchsia-500 to-indigo-500 hover:from-fuchsia-400 hover:to-indigo-400 font-black text-sm shadow transition"
-              >
-                Daftar Gratis
-              </Link>
-            </>
-          )}
-        </div>
-      </nav>
-
-      <main className="flex-1 w-full">
-        {/* Hero Section */}
-        <section className="max-w-5xl mx-auto px-6 pt-10 pb-14 text-center space-y-7">
-          <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-white/15 text-amber-300 text-xs font-extrabold uppercase tracking-wider">
-            ☁️ 100% Cloudflare Edge • Real-Time WebSocket & {stats?.total_questions || 600}+ Bank Soal
-          </span>
-
-          <h1 className="text-4xl sm:text-6xl font-black tracking-tight leading-tight">
-            Platform{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-fuchsia-400 to-indigo-300">
-              Try Out SKD, Simulasi CAT
-            </span>{' '}
-            & Live Quiz Mode Kahoot
-          </h1>
-
-          <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed">
-            Berlatih {stats?.total_questions || 600}+ soal SKD (TWK, TIU Quantitative, Lexical, Penalaran Figural, Silogisme, TKP), ikuti paket Try Out CAT resmi dengan passing grade & pembahasan, hingga berkompetisi real-time di Mode Kahoot!
-          </p>
-
-          <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
-            <a
-              href="#paket-tryout"
-              className="px-8 py-4 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-base shadow-xl transition transform hover:-translate-y-0.5"
-            >
-              🎯 Lihat Paket Try Out
-            </a>
-            <Link
-              to={user ? '/simulasi' : '/register'}
-              className="px-7 py-4 rounded-2xl bg-gradient-to-r from-fuchsia-600 to-indigo-600 hover:from-fuchsia-500 hover:to-indigo-500 text-white font-black text-base shadow-xl transition"
-            >
-              {user ? '🚀 Buka Try Out Saya' : '🚀 Daftar Gratis'}
-            </Link>
-            <Link
-              to={user ? '/live-quiz' : '/login'}
-              className="px-7 py-4 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-black text-base transition"
-            >
-              ⚡ Gabung Live Quiz (PIN)
-            </Link>
+    <div className="min-h-screen bg-white text-slate-900 flex flex-col">
+      {/* Navigasi */}
+      <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/85 backdrop-blur">
+        <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+          <Link to="/" className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-sm font-bold text-white">S</span>
+            <span className="font-semibold tracking-tight">{BRAND}</span>
+          </Link>
+          <div className="hidden md:flex items-center gap-7 text-sm text-slate-600">
+            <a href="#paket" className="hover:text-slate-900">Paket</a>
+            <a href="#keunggulan" className="hover:text-slate-900">Keunggulan</a>
+            <a href="#cara" className="hover:text-slate-900">Cara ikut</a>
+            <a href="#faq" className="hover:text-slate-900">FAQ</a>
           </div>
-
-          {stats && (
-            <div className="flex flex-wrap items-center justify-center gap-6 pt-4 text-sm text-slate-300">
-              <div className="flex items-center gap-2">
-                <span className="font-black text-amber-300 text-lg">{stats.total_packages}</span>
-                <span>Paket Try Out Aktif</span>
-              </div>
-              {/* Jumlah bank soal tidak ditampilkan: bank soal bawaan masih berisi soal duplikat, angkanya menyesatkan. */}
-              <span className="text-white/20">•</span>
-              <div className="flex items-center gap-2">
-                <span className="font-black text-emerald-300 text-lg">{stats.total_participants}</span>
-                <span>Peserta Terdaftar</span>
-              </div>
-            </div>
-          )}
-        </section>
-
-        {/* Katalog Paket Try Out (Dikelola Admin) */}
-        <section id="paket-tryout" className="max-w-7xl mx-auto px-6 py-12">
-          <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
-            <div className="space-y-1.5">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-fuchsia-500/20 border border-fuchsia-400/30 text-fuchsia-200 text-xs font-extrabold uppercase tracking-wider">
-                🎯 Katalog Resmi Try Out CAT
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-black text-white">Paket Try Out SKD Tersedia</h2>
-              <p className="text-sm text-slate-300">
-                Pilih paket try out di bawah untuk menguji kesiapan SKD CPNS lengkap dengan timer server-side, passing grade, dan pembahasan.
-              </p>
-            </div>
-
-            {user?.role === 'admin' && (
-              <Link
-                to="/admin/simulations"
-                className="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow transition"
-              >
-                ⚙️ Kelola / Tambah Paket Try Out →
+          <div className="flex items-center gap-2">
+            {user ? (
+              <Link to={dashboardPath} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+                {user.role === 'admin' ? 'Panel Admin' : 'Try Out Saya'}
               </Link>
+            ) : (
+              <>
+                <Link to="/login" className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                  Masuk
+                </Link>
+                <Link to="/register" className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+                  Daftar gratis
+                </Link>
+              </>
             )}
           </div>
+        </nav>
+      </header>
 
-          {loadingPackages ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {[1, 2, 3].map((n) => (
-                <div key={n} className="h-72 rounded-3xl bg-white/5 border border-white/10 animate-pulse" />
-              ))}
-            </div>
-          ) : packages.length === 0 ? (
-            <div className="rounded-3xl bg-white/5 border border-white/10 p-10 text-center space-y-3">
-              <div className="text-4xl">📦</div>
-              <h3 className="font-black text-lg text-white">Belum Ada Paket Try Out yang Dipublikasikan</h3>
-              <p className="text-sm text-slate-300 max-w-md mx-auto">
-                Paket try out berikutnya sedang disiapkan. Daftar sekarang agar tidak ketinggalan saat paket dibuka.
+      <main className="flex-1">
+        {/* Hero */}
+        <section className="relative overflow-hidden">
+          <div className="absolute inset-x-0 top-0 h-[520px] bg-gradient-to-b from-blue-50/80 to-white" aria-hidden="true" />
+          <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pt-16 pb-20 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:pt-24">
+            <div>
+              <span className="inline-flex items-center rounded-full border border-blue-200 bg-white px-3 py-1 text-xs font-medium text-blue-700">
+                Try Out SKD CPNS 2026 · Sistem CAT
+              </span>
+              <h1 className="mt-5 text-4xl font-semibold leading-[1.1] tracking-tight text-slate-900 sm:text-5xl">
+                Ukur kesiapan SKD Anda
+                <span className="block text-blue-600">sebelum hari ujian.</span>
+              </h1>
+              <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate-600">
+                Kerjakan simulasi SKD dengan format dan penilaian seperti ujian resmi. Nilai TWK, TIU, dan TKP keluar seketika,
+                lengkap dengan pembahasan dan peringkat nasional.
               </p>
-              <Link
-                to={user ? '/simulasi' : '/register'}
-                className="inline-block px-6 py-3 rounded-xl bg-amber-400 text-slate-950 font-black text-sm"
-              >
-                {user ? '🎯 Buka Try Out' : '🚀 Daftar Gratis'}
-              </Link>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {packages.map((pkg) => (
-                <div
-                  key={pkg.id}
-                  className="bg-white/10 backdrop-blur-md border border-white/15 hover:border-amber-300/60 rounded-3xl p-6 flex flex-col justify-between space-y-5 shadow-2xl transition transform hover:-translate-y-1"
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <a href="#paket" className="rounded-lg bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-blue-700">
+                  Lihat paket Try Out
+                </a>
+                <Link
+                  to={user ? dashboardPath : '/register'}
+                  className="rounded-lg border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-800 hover:bg-slate-50"
                 >
-                  <div className="space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {pkg.badge && (
-                          <span className="px-3 py-1 rounded-full bg-gradient-to-r from-amber-400 to-orange-400 text-slate-950 text-[11px] font-black uppercase tracking-wider">
-                            ★ {pkg.badge}
-                          </span>
-                        )}
-                        <span
-                          className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold ${
-                            pkg.is_open
-                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
-                              : 'bg-slate-500/20 text-slate-300 border border-white/15'
-                          }`}
-                        >
-                          {pkg.is_open ? '🟢 Dibuka' : '⏳ Terjadwal'}
-                        </span>
-                      </div>
+                  {user ? 'Buka Try Out saya' : 'Coba gratis'}
+                </Link>
+              </div>
+              <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-600">
+                {['30 TWK · 35 TIU · 45 TKP', 'Nilai langsung keluar', 'Bisa dari HP'].map((t) => (
+                  <li key={t} className="flex items-center gap-2">
+                    <Icon name="check" className="h-4 w-4 text-blue-600" />
+                    {t}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <ResultPreview />
+          </div>
+        </section>
 
-                      <span className="px-3 py-1 rounded-xl bg-white/15 text-amber-200 font-black text-xs">
-                        {pkg.price_label || 'Gratis'}
-                      </span>
-                    </div>
+        {/* Paket */}
+        <section id="paket" className="scroll-mt-20 border-t border-slate-100 bg-slate-50/60">
+          <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+            <div className="max-w-2xl">
+              <h2 className="text-3xl font-semibold tracking-tight text-slate-900">Pilih paket Try Out</h2>
+              <p className="mt-3 text-slate-600">
+                Mulai dari paket gratis untuk mengenal formatnya, lalu uji diri di Try Out Akbar bersama peserta dari seluruh Indonesia.
+              </p>
+            </div>
 
-                    <div>
-                      <h3 className="text-xl font-black text-white leading-snug">{pkg.title}</h3>
-                      <p className="text-sm text-slate-300 mt-1.5 line-clamp-3">
-                        {pkg.description ||
-                          'Paket Try Out SKD CPNS berbasis CAT lengkap dengan perhitungan skor otomatis, status kelulusan passing grade, dan pembahasan rinci.'}
-                      </p>
-                    </div>
+            <div className="mt-10">
+              {loadingPackages ? (
+                <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                  {[1, 2, 3].map((n) => (
+                    <div key={n} className="h-80 animate-pulse rounded-2xl border border-slate-200 bg-white" />
+                  ))}
+                </div>
+              ) : packages.length === 0 ? (
+                <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
+                  <h3 className="text-lg font-semibold text-slate-900">Paket berikutnya sedang disiapkan</h3>
+                  <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">
+                    Daftar sekarang agar Anda bisa langsung mengerjakan begitu paket dibuka.
+                  </p>
+                  <Link
+                    to={user ? dashboardPath : '/register'}
+                    className="mt-5 inline-block rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+                  >
+                    {user ? 'Buka Try Out saya' : 'Daftar gratis'}
+                  </Link>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                  {packages.map((pkg) => (
+                    <PackageCard key={pkg.id} pkg={pkg} user={user} />
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
 
-                    {pkg.categories_summary && pkg.categories_summary.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5">
-                        {pkg.categories_summary.slice(0, 4).map((cat) => (
-                          <span
-                            key={cat.name}
-                            className="px-2.5 py-1 rounded-lg bg-indigo-950/70 border border-indigo-400/25 text-indigo-200 text-[11px] font-bold"
-                          >
-                            {cat.name}: {cat.count}
-                          </span>
-                        ))}
-                        {pkg.categories_summary.length > 4 && (
-                          <span className="px-2.5 py-1 rounded-lg bg-white/10 text-slate-300 text-[11px] font-bold">
-                            +{pkg.categories_summary.length - 4} materi
-                          </span>
-                        )}
-                      </div>
-                    )}
-
-                    <div className="grid grid-cols-3 gap-2 bg-slate-950/50 border border-white/10 rounded-2xl p-3 text-center">
-                      <div>
-                        <span className="block text-[11px] text-slate-400">Jumlah Soal</span>
-                        <strong className="text-sm font-black text-white">{pkg.questions_count} Soal</strong>
-                      </div>
-                      <div>
-                        <span className="block text-[11px] text-slate-400">Durasi</span>
-                        <strong className="text-sm font-black text-white">{pkg.duration_minutes} Menit</strong>
-                      </div>
-                      <div>
-                        <span className="block text-[11px] text-slate-400">Passing Grade</span>
-                        <strong className="text-sm font-black text-amber-300">{pkg.passing_score}</strong>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
-                      <span>👥 {pkg.participants_count || 0} peserta mencoba</span>
-                      {pkg.has_token && (
-                        <span className="px-2 py-0.5 rounded-md bg-amber-400/15 text-amber-300 font-bold">
-                          🔑 Memerlukan Token
-                        </span>
-                      )}
-                    </div>
+        {/* Keunggulan */}
+        <section id="keunggulan" className="scroll-mt-20">
+          <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+            <div className="max-w-2xl">
+              <h2 className="text-3xl font-semibold tracking-tight text-slate-900">Bukan sekadar latihan soal</h2>
+              <p className="mt-3 text-slate-600">
+                Setiap Try Out dirancang agar Anda tahu persis bagian mana yang sudah aman dan mana yang perlu diperkuat.
+              </p>
+            </div>
+            <div className="mt-12 grid grid-cols-1 gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+              {FEATURES.map((f) => (
+                <div key={f.title}>
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                    <Icon name={f.icon} />
                   </div>
-
-                  <div className="pt-3 border-t border-white/10">
-                    {user?.role === 'admin' ? (
-                      <Link
-                        to={`/admin/simulations/${pkg.id}/edit`}
-                        className="block w-full py-3 rounded-xl bg-white/15 hover:bg-white/25 text-white font-black text-sm text-center transition"
-                      >
-                        ✏️ Edit Paket Ini
-                      </Link>
-                    ) : user ? (
-                      <Link
-                        to="/simulasi"
-                        className="block w-full py-3 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-slate-950 font-black text-sm text-center shadow-lg transition"
-                      >
-                        🚀 Kerjakan Try Out →
-                      </Link>
-                    ) : (
-                      <Link
-                        to="/login"
-                        className="block w-full py-3 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-slate-950 font-black text-sm text-center shadow-lg transition"
-                      >
-                        🚀 Ikuti Try Out Ini →
-                      </Link>
-                    )}
-                  </div>
+                  <h3 className="mt-4 font-semibold text-slate-900">{f.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-600">{f.desc}</p>
                 </div>
               ))}
             </div>
-          )}
+          </div>
         </section>
 
-        {/* Keunggulan Platform */}
-        <section className="max-w-7xl mx-auto px-6 pb-16 pt-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-left">
-            <div className="bg-white/5 border border-white/10 rounded-2xl p-6 space-y-2">
-              <div className="text-3xl">📝</div>
-              <h3 className="font-black text-lg">Soal SKD Lengkap TWK, TIU & TKP</h3>
-              <p className="text-sm text-slate-300">
-                Termasuk Penalaran Figural bergambar, pilihan ganda kompleks, TKP berbobot 1–5, jawaban tersimpan otomatis, dan
-                pembahasan rinci.
-              </p>
+        {/* Cara ikut */}
+        <section id="cara" className="scroll-mt-20 border-y border-slate-100 bg-slate-50/60">
+          <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+            <h2 className="text-3xl font-semibold tracking-tight text-slate-900">Mulai dalam 3 langkah</h2>
+            <ol className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
+              {STEPS.map((s, i) => (
+                <li key={s.title} className="rounded-2xl border border-slate-200 bg-white p-6">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-semibold text-white">
+                    {i + 1}
+                  </span>
+                  <h3 className="mt-4 font-semibold text-slate-900">{s.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-600">{s.desc}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* FAQ */}
+        <section id="faq" className="scroll-mt-20">
+          <div className="mx-auto max-w-3xl px-4 py-20 sm:px-6">
+            <h2 className="text-3xl font-semibold tracking-tight text-slate-900">Pertanyaan yang sering diajukan</h2>
+            <div className="mt-8 divide-y divide-slate-200 border-y border-slate-200">
+              {FAQS.map((f) => (
+                <details key={f.q} className="group py-5">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium text-slate-900">
+                    {f.q}
+                    <span className="text-xl leading-none text-slate-400 transition group-open:rotate-45">+</span>
+                  </summary>
+                  <p className="mt-3 text-sm leading-relaxed text-slate-600">
+                    {f.a}{' '}
+                    {f.link && (
+                      <Link to={f.link.to} className="font-medium text-blue-600 hover:underline">
+                        {f.link.label}
+                      </Link>
+                    )}
+                  </p>
+                </details>
+              ))}
             </div>
-            <div className="bg-white/5 border border-white/10 rounded-2xl p-6 space-y-2">
-              <div className="text-3xl">🎯</div>
-              <h3 className="font-black text-lg">Simulasi CAT & Passing Grade</h3>
-              <p className="text-sm text-slate-300">
-                Paket Try Out terjadwal dengan token keamanan, timer server-side anti-cheat, status kelulusan, dan leaderboard.
-              </p>
-            </div>
-            <div className="bg-white/5 border border-white/10 rounded-2xl p-6 space-y-2">
-              <div className="text-3xl">⚡</div>
-              <h3 className="font-black text-lg">Live Quiz Real-Time (Kahoot)</h3>
-              <p className="text-sm text-slate-300">
-                Didukung Cloudflare Durable Objects WebSocket — PIN 6 digit, skor kecepatan + streak bonus, grafik & podium juara!
-              </p>
+          </div>
+        </section>
+
+        {/* Ajakan akhir */}
+        <section className="px-4 pb-20 sm:px-6">
+          <div className="mx-auto max-w-6xl rounded-3xl bg-blue-600 px-6 py-14 text-center text-white sm:px-12">
+            <h2 className="text-3xl font-semibold tracking-tight">Satu Try Out hari ini, satu langkah lebih dekat ke NIP.</h2>
+            <p className="mx-auto mt-3 max-w-xl text-blue-100">
+              Kenali kelemahan Anda sekarang, selagi masih ada waktu untuk memperbaikinya.
+            </p>
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+              <Link
+                to={user ? dashboardPath : '/register'}
+                className="rounded-lg bg-white px-6 py-3 text-sm font-semibold text-blue-700 hover:bg-blue-50"
+              >
+                {user ? 'Buka Try Out saya' : 'Daftar gratis sekarang'}
+              </Link>
+              <a href="#paket" className="rounded-lg border border-white/40 px-6 py-3 text-sm font-semibold text-white hover:bg-white/10">
+                Lihat paket
+              </a>
             </div>
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-white/10 py-6 px-6">
-        <LegalFooterLinks className="text-slate-400" />
+      <footer className="border-t border-slate-200">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 text-sm text-slate-500 sm:flex-row sm:px-6">
+          {user ? (
+            <Link to="/live-quiz" className="hover:text-slate-700">
+              Gabung Live Quiz
+            </Link>
+          ) : (
+            <span />
+          )}
+          <LegalFooterLinks className="text-slate-500" />
+        </div>
       </footer>
     </div>
   );

@@ -180,10 +180,10 @@ export default function AdminSimulationForm() {
       header={
         <div className="flex items-center justify-between">
           <h2 className="font-extrabold text-xl text-gray-900">
-            {isEdit ? '✏️ Edit Paket Try Out' : '➕ Buat Paket Try Out Baru'}
+            {isEdit ? 'Edit Paket Try Out' : 'Buat Paket Try Out Baru'}
           </h2>
           <Link to="/admin/simulations" className="px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-xl text-sm font-bold text-gray-700">
-            ⬅️ Kembali
+            Kembali
           </Link>
         </div>
       }
@@ -209,7 +209,7 @@ export default function AdminSimulationForm() {
               }}
               className="shrink-0 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-sm font-black"
             >
-              ⚡ Pakai preset Try Out Akbar
+              Pakai preset Try Out Akbar
             </button>
           </div>
 
@@ -302,8 +302,8 @@ export default function AdminSimulationForm() {
               <legend className="sr-only">Jenis akses</legend>
               {(
                 [
-                  ['free', '🆓 Gratis', 'Semua peserta yang login bisa mengerjakan.'],
-                  ['paid', '🔒 Berbayar', 'Perlu kode aktivasi atau akses dari admin.'],
+                  ['free', 'Gratis', 'Semua peserta yang login bisa mengerjakan.'],
+                  ['paid', 'Berbayar', 'Perlu kode aktivasi atau akses dari admin.'],
                 ] as const
               ).map(([value, label, hint]) => (
                 <label
@@ -469,7 +469,7 @@ export default function AdminSimulationForm() {
                   onChange={(e) => setIsActive(e.target.checked)}
                   className="rounded text-purple-600"
                 />
-                🟢 Aktifkan Paket Try Out
+                Aktifkan Paket Try Out
               </label>
               <label className="flex items-center gap-2 text-sm font-bold cursor-pointer">
                 <input
@@ -478,7 +478,7 @@ export default function AdminSimulationForm() {
                   onChange={(e) => setShowOnLanding(e.target.checked)}
                   className="rounded text-indigo-600"
                 />
-                🌐 Tampilkan di Landing Page
+                Tampilkan di Landing Page
               </label>
               <label className="flex items-center gap-2 text-sm font-bold cursor-pointer">
                 <input
@@ -488,7 +488,7 @@ export default function AdminSimulationForm() {
                   className="rounded text-purple-600"
                 />
                 <span>
-                  🔀 Acak Urutan Soal &amp; Pilihan Jawaban
+                  Acak Urutan Soal &amp; Pilihan Jawaban
                   <span className="block text-[11px] font-normal text-gray-400">
                     Tiap peserta mendapat urutan berbeda. Soal figural (opsi A–E pada gambar) tidak diacak opsinya.
                   </span>
@@ -525,7 +525,7 @@ export default function AdminSimulationForm() {
                     className="mt-0.5 rounded text-purple-600"
                   />
                   <span>
-                    🔒 Tahan pembahasan sampai jadwal selesai
+                    Tahan pembahasan sampai jadwal selesai
                     <span className="block text-[11px] font-normal text-gray-500">
                       Peserta tetap melihat skor &amp; analisis, tapi kunci jawaban baru terbuka setelah &quot;Jadwal
                       Selesai&quot;. Mencegah soal bocor.
@@ -556,7 +556,7 @@ export default function AdminSimulationForm() {
                     selectionMode === 'composition' ? 'border-purple-600 bg-purple-50 text-purple-900' : 'border-gray-200'
                   }`}
                 >
-                  🎲 Komposisi per Kategori ({totalCompositionQuestions})
+                  Komposisi per Kategori ({totalCompositionQuestions})
                 </button>
                 <button
                   type="button"
@@ -565,7 +565,7 @@ export default function AdminSimulationForm() {
                     selectionMode === 'manual' ? 'border-purple-600 bg-purple-50 text-purple-900' : 'border-gray-200'
                   }`}
                 >
-                  ✅ Pilih Manual ({selectedIds.length})
+                  Pilih Manual ({selectedIds.length})
                 </button>
               </div>
             )}
@@ -596,7 +596,7 @@ export default function AdminSimulationForm() {
                     type="text"
                     value={manualSearch}
                     onChange={(e) => setManualSearch(e.target.value)}
-                    placeholder="🔍 Cari teks soal..."
+                    placeholder="Cari teks soal..."
                     className="rounded-xl border-gray-300 text-sm"
                   />
                   <select
@@ -646,7 +646,7 @@ export default function AdminSimulationForm() {
               disabled={saving}
               className="px-6 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-black text-sm shadow"
             >
-              {saving ? 'Menyimpan...' : '💾 Simpan Paket Try Out'}
+              {saving ? 'Menyimpan...' : 'Simpan Paket Try Out'}
             </button>
           </div>
         </form>

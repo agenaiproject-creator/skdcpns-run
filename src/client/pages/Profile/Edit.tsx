@@ -8,6 +8,7 @@ import type { UserProfile } from '../../../shared/types';
 export default function ProfileEdit() {
   const { user, setUser } = useAuth();
   const navigate = useNavigate();
+  const isAdmin = user?.role === 'admin';
 
   const [name, setName] = useState(user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
@@ -62,10 +63,17 @@ export default function ProfileEdit() {
   };
 
   return (
-    <AuthenticatedLayout header={<h2 className="font-bold text-xl text-gray-800">Profil Pengguna</h2>}>
+    <AuthenticatedLayout
+      header={
+        <div>
+          <h2>{isAdmin ? 'Akun & Keamanan' : 'Profil Pengguna'}</h2>
+          {isAdmin && <p className="mt-1">Nama, email login, dan password akun administrator.</p>}
+        </div>
+      }
+    >
       <div className="py-10 max-w-3xl mx-auto px-4 space-y-6">
-        <form onSubmit={handleUpdateProfile} className="bg-white rounded-2xl shadow-sm p-6 space-y-4">
-          <h3 className="font-extrabold text-lg text-gray-900">Informasi Profil</h3>
+        <form onSubmit={handleUpdateProfile} className="bg-white rounded-xl border border-slate-200 p-6 space-y-4">
+          <h3 className="font-semibold text-base text-gray-900">Informasi Profil</h3>
           {profileMsg && <p className="text-sm font-semibold text-indigo-700">{profileMsg}</p>}
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-1">Nama</label>
@@ -92,12 +100,12 @@ export default function ProfileEdit() {
           </button>
         </form>
 
-        <form onSubmit={handleUpdatePassword} className="bg-white rounded-2xl shadow-sm p-6 space-y-4">
-          <h3 className="font-extrabold text-lg text-gray-900">Ganti Password</h3>
+        <form onSubmit={handleUpdatePassword} className="bg-white rounded-xl border border-slate-200 p-6 space-y-4">
+          <h3 className="font-semibold text-base text-gray-900">Ganti Password</h3>
           {pwMsg && <p className="text-sm font-semibold text-indigo-700">{pwMsg}</p>}
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-1">
-              Password Saat Ini (kosongkan jika daftar via Google)
+              {isAdmin ? 'Password Saat Ini' : 'Password Saat Ini (kosongkan jika daftar via Google)'}
             </label>
             <input
               type="password"
@@ -133,7 +141,8 @@ export default function ProfileEdit() {
           </button>
         </form>
 
-        <div className="bg-white rounded-2xl shadow-sm p-6 border border-rose-100 flex items-center justify-between">
+        {!isAdmin && (
+        <div className="bg-white rounded-xl border border-rose-200 p-6 flex items-center justify-between">
           <div>
             <h3 className="font-extrabold text-rose-700">Hapus Akun</h3>
             <p className="text-xs text-gray-500">Tindakan ini tidak dapat dibatalkan.</p>
@@ -146,6 +155,7 @@ export default function ProfileEdit() {
             Hapus Akun
           </button>
         </div>
+        )}
       </div>
     </AuthenticatedLayout>
   );

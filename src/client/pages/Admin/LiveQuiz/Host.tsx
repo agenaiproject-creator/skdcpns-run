@@ -8,7 +8,7 @@ const KAHOOT_STYLES = [
   { bg: 'bg-blue-600', border: 'border-blue-800', bar: 'bg-blue-500', shape: '◆' },
   { bg: 'bg-amber-500', border: 'border-amber-700', bar: 'bg-amber-400', shape: '●' },
   { bg: 'bg-emerald-600', border: 'border-emerald-800', bar: 'bg-emerald-500', shape: '■' },
-  { bg: 'bg-purple-600', border: 'border-purple-800', bar: 'bg-purple-500', shape: '★' },
+  { bg: 'bg-quiz-600', border: 'border-quiz-800', bar: 'bg-quiz-500', shape: '★' },
 ];
 
 const playHostSound = (type: 'join' | 'start' | 'tick' | 'reveal' | 'podium', enabled: boolean) => {
@@ -433,7 +433,7 @@ export default function AdminLiveQuizHost() {
                 <span className="text-xs font-black uppercase text-amber-400">
                   KLASEMEN SEMENTARA • SOAL {room.current_question_index + 1} / {room.total_questions}
                 </span>
-                <h2 className="text-3xl font-black mt-1">🏆 Live Scoreboard</h2>
+                <h2 className="text-3xl font-black mt-1">Live Scoreboard</h2>
               </div>
               <button
                 type="button"

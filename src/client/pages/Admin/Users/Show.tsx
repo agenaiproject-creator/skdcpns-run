@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import AuthenticatedLayout from '../../../layouts/AuthenticatedLayout';
 import { apiFetch, ApiError } from '../../../lib/api';
+import AccountSecurityCard from './AccountSecurity';
 
 interface UserDetail {
   user: {
@@ -136,7 +137,7 @@ export default function AdminUserShow() {
 
   if (!data) {
     return (
-      <AuthenticatedLayout header={<h2 className="font-extrabold text-xl text-gray-900">👤 Detail Peserta</h2>}>
+      <AuthenticatedLayout header={<h2 className="font-extrabold text-xl text-gray-900">Detail Peserta</h2>}>
         <div className="p-10 text-center text-gray-500 font-semibold">{error || 'Memuat data peserta...'}</div>
       </AuthenticatedLayout>
     );
@@ -162,7 +163,7 @@ export default function AdminUserShow() {
             </div>
           </div>
           <Link to="/admin/peserta" className="px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-xl text-sm font-bold text-gray-700">
-            ⬅️ Data Peserta
+            Data Peserta
           </Link>
         </div>
       }
@@ -212,7 +213,7 @@ export default function AdminUserShow() {
                 disabled={resetting}
                 className="px-4 py-2 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 text-sm font-black text-gray-800 disabled:opacity-40"
               >
-                {resetting ? 'Mereset...' : '🔑 Reset password'}
+                {resetting ? 'Mereset...' : 'Reset password'}
               </button>
             </div>
 
@@ -237,7 +238,7 @@ export default function AdminUserShow() {
                     onClick={() => copy(resetMessage(user, tempPassword), 'message')}
                     className="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-xs font-black text-white"
                   >
-                    {copied === 'message' ? '✓ Tersalin' : '💬 Salin pesan untuk peserta'}
+                    {copied === 'message' ? '✓ Tersalin' : 'Salin pesan untuk peserta'}
                   </button>
                 </div>
                 <pre className="whitespace-pre-wrap rounded-lg bg-white/70 border border-amber-100 p-3 text-xs text-gray-700 font-sans">
@@ -247,6 +248,8 @@ export default function AdminUserShow() {
             )}
           </div>
         )}
+
+        {user.role === 'user' && <AccountSecurityCard userId={user.id} />}
 
         <div className="bg-white rounded-2xl border border-gray-200 p-5 space-y-4">
           <h3 className="font-extrabold text-gray-900">Paket yang dimiliki</h3>
@@ -273,7 +276,7 @@ export default function AdminUserShow() {
                       ? p.expires_at
                         ? `✓ Aktif sampai ${p.expires_at} (${p.days_left} hari lagi)`
                         : '✓ Aktif selamanya'
-                      : `⌛ Habis ${p.expires_at}`}
+                      : `Habis ${p.expires_at}`}
                   </span>
                 </li>
               ))}

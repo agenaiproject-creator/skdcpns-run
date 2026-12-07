@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { ExamAnswerItem, QuestionOption } from '../../shared/types';
-import { apiFetch } from '../lib/api';
+import { apiFetch, ApiError } from '../lib/api';
+import ExamDeviceLock from './ExamDeviceLock';
 
 interface ExamRunnerProps {
   title: string;
@@ -10,7 +11,14 @@ interface ExamRunnerProps {
   answerEndpoint: string;
   finishEndpoint: string;
   onFinished: () => void;
+  /** Kunci perangkat (ujian simulasi): endpoint cek berkala & ambil alih. */
+  deviceEndpoint?: string;
+  takeOverEndpoint?: string;
+  /** Dipanggil setelah ujian dipindah kembali ke perangkat ini (muat ulang data). */
+  onTakenOver?: () => void;
 }
+
+const DEVICE_CHECK_MS = 15_000;
 
 export default function ExamRunner({
   title,
@@ -19,7 +27,27 @@ export default function ExamRunner({
   answerEndpoint,
   finishEndpoint,
   onFinished,
+  deviceEndpoint,
+  takeOverEndpoint,
+  onTakenOver,
 }: ExamRunnerProps) {
+  const [deviceLock, setDeviceLock] = useState<{ label: string | null } | null>(null);
+  const markLockedIfMoved = (err: unknown) => {
+    if (err instanceof ApiError && err.code === 'exam_other_device') {
+      setDeviceLock({ label: (err.data.device_label as string | null) ?? null });
+      return true;
+    }
+    return false;
+  };
+
+  // Cek berkala: bila ujian diambil alih perangkat lain, kunci layar ini.
+  useEffect(() => {
+    if (!deviceEndpoint || deviceLock) return;
+    const t = setInterval(() => {
+      apiFetch(deviceEndpoint).catch((err) => markLockedIfMoved(err));
+    }, DEVICE_CHECK_MS);
+    return () => clearInterval(t);
+  }, [deviceEndpoint, deviceLock]);
   const [answers, setAnswers] = useState<ExamAnswerItem[]>(initialAnswers);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [remainingSeconds, setRemainingSeconds] = useState(initialRemainingSeconds);
@@ -45,12 +73,14 @@ export default function ExamRunner({
     try {
       await apiFetch(finishEndpoint, { method: 'POST' });
       onFinished();
-    } catch {
+    } catch (err) {
+      markLockedIfMoved(err);
       setSubmittingFinish(false);
     }
   }, [finishEndpoint, onFinished, submittingFinish]);
 
   useEffect(() => {
+    if (deviceLock) return;
     if (remainingSeconds <= 0) {
       handleFinish();
       return;
@@ -66,7 +96,7 @@ export default function ExamRunner({
       });
     }, 1000);
     return () => clearInterval(timer);
-  }, [remainingSeconds <= 0, handleFinish]);
+  }, [remainingSeconds <= 0, handleFinish, deviceLock]);
 
   const formatTime = (sec: number) => {
     const h = Math.floor(sec / 3600);
@@ -105,8 +135,8 @@ export default function ExamRunner({
         }),
       });
       setSaveStatus('Tersimpan');
-    } catch {
-      setSaveStatus('Gagal simpan!');
+    } catch (err) {
+      setSaveStatus(markLockedIfMoved(err) ? 'Terkunci' : 'Gagal simpan!');
     }
   };
 
@@ -126,8 +156,8 @@ export default function ExamRunner({
         }),
       });
       setSaveStatus('Tersimpan');
-    } catch {
-      setSaveStatus('Gagal simpan!');
+    } catch (err) {
+      setSaveStatus(markLockedIfMoved(err) ? 'Terkunci' : 'Gagal simpan!');
     }
   };
 
@@ -135,6 +165,14 @@ export default function ExamRunner({
 
   return (
     <div className="min-h-screen bg-slate-100 flex flex-col">
+      {deviceLock && takeOverEndpoint && (
+        <ExamDeviceLock
+          movedAway
+          deviceLabel={deviceLock.label}
+          takeOverEndpoint={takeOverEndpoint}
+          onTakenOver={() => (onTakenOver ? onTakenOver() : window.location.reload())}
+        />
+      )}
       {/* Top CBT Exam Bar */}
       <header className="bg-indigo-900 text-white px-4 sm:px-6 py-3.5 shadow-md sticky top-0 z-30">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">

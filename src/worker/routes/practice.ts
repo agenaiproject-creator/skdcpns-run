@@ -1,14 +1,27 @@
-import { Hono } from 'hono';
+import { Hono, type MiddlewareHandler } from 'hono';
 import type { AppHonoEnv } from '../env';
 import { requireAuth } from '../middleware/auth';
 import { calculateCbtPoints } from '../../shared/scoring';
 import { stripOptionPoints } from '../../shared/skd';
+import { orderOptionsForSession } from '../../shared/optionOrder';
 import type { QuestionOption } from '../../shared/types';
 import { formatDateId, formatDurationMinutes, safeJsonParse, shuffleArray } from '../lib/json';
 import { sanitizeSelectedAnswers } from '../lib/security';
 
 const practiceRoutes = new Hono<AppHonoEnv>();
 practiceRoutes.use('*', requireAuth);
+
+// Modul latihan ditutup untuk peserta: soalnya berasal dari bank yang sama dengan paket try out berbayar
+// (termasuk kunci & pembahasan). Hanya admin yang boleh memakai, mis. untuk mencoba soal.
+// Dipasang per path (bukan '*') agar tidak ikut berlaku pada router lain yang dipasang sesudahnya.
+const practiceAdminOnly: MiddlewareHandler<AppHonoEnv> = async (c, next) => {
+  if (c.get('user')?.role !== 'admin') {
+    return c.json({ error: 'Modul latihan tidak tersedia. Silakan ikuti paket Try Out.' }, 403);
+  }
+  await next();
+};
+practiceRoutes.use('/practice', practiceAdminOnly);
+practiceRoutes.use('/practice/*', practiceAdminOnly);
 
 export async function finalizeExamSession(db: D1Database, sessionId: number): Promise<void> {
   const answersRes = await db
@@ -160,18 +173,30 @@ practiceRoutes.post('/practice/start/:categoryId', async (c) => {
 
   // Cek sesi aktif
   const active = await c.env.DB.prepare(
-    `SELECT id, started_at, duration_minutes
-     FROM exam_sessions
-     WHERE user_id = ? AND simulation_id IS NULL AND status = 'in_progress'
-     ORDER BY id DESC LIMIT 1`
+    `SELECT es.id, es.category_id, es.started_at, es.duration_minutes, cat.name AS category_name
+     FROM exam_sessions es
+     LEFT JOIN categories cat ON cat.id = es.category_id
+     WHERE es.user_id = ? AND es.simulation_id IS NULL AND es.status = 'in_progress'
+     ORDER BY es.id DESC LIMIT 1`
   )
     .bind(user.id)
-    .first<{ id: number; started_at: string; duration_minutes: number }>();
+    .first<{ id: number; category_id: number; started_at: string; duration_minutes: number; category_name: string | null }>();
 
   if (active) {
     const expiresAt = new Date(active.started_at).getTime() + active.duration_minutes * 60_000;
     if (Date.now() < expiresAt) {
-      return c.json({ session_id: active.id });
+      // Kategori sama: lanjutkan. Kategori lain: wajib selesaikan latihan yang berjalan dulu.
+      if (active.category_id === category.id) {
+        return c.json({ session_id: active.id, resumed: true });
+      }
+      return c.json(
+        {
+          error: `Selesaikan dulu latihan ${active.category_name || 'yang sedang berjalan'} sebelum memulai latihan lain.`,
+          active_session_id: active.id,
+          active_category_name: active.category_name,
+        },
+        409
+      );
     }
     await finalizeExamSession(c.env.DB, active.id);
   }
@@ -293,7 +318,7 @@ practiceRoutes.get('/practice/:sessionId', async (c) => {
         question_text: a.question_text,
         image_url: a.image_url,
         question_type: a.question_type,
-        options: stripOptionPoints(safeJsonParse<QuestionOption[]>(a.options, [])),
+        options: orderOptionsForSession(stripOptionPoints(safeJsonParse<QuestionOption[]>(a.options, [])), session.id, a.q_id),
         points: a.points,
       },
     })),
@@ -460,7 +485,8 @@ practiceRoutes.get('/practice/:sessionId/review', async (c) => {
         question_text: a.question_text,
         image_url: a.image_url,
         question_type: a.question_type,
-        options: safeJsonParse(a.options, []),
+        // Urutan opsi sama seperti yang dilihat peserta saat latihan
+        options: orderOptionsForSession(safeJsonParse<QuestionOption[]>(a.options, []), session.id, a.q_id),
         correct_answers: safeJsonParse<string[]>(a.correct_answers, []),
         points: a.points,
         explanation: a.explanation,

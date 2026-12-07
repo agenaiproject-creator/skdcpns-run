@@ -1,3 +1,7 @@
+import { formatWib, sqliteUtcToIso } from '../../shared/datetime';
+
+export { sqliteUtcToIso };
+
 export function safeJsonParse<T>(raw: string | null | undefined, fallback: T): T {
   if (!raw) return fallback;
   try {
@@ -7,17 +11,12 @@ export function safeJsonParse<T>(raw: string | null | undefined, fallback: T): T
   }
 }
 
+/**
+ * Format tanggal untuk ditampilkan, selalu dalam WIB.
+ * Worker Cloudflare berjalan di UTC, jadi zona waktu wajib dipaksa agar jam tidak mundur 7 jam.
+ */
 export function formatDateId(iso: string | null | undefined): string {
-  if (!iso) return '-';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString('id-ID', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  return formatWib(iso);
 }
 
 export function formatDurationMinutes(startIso: string | null, endIso: string | null): string {

@@ -30,7 +30,7 @@ export default function Register() {
         }),
       });
       setUser(res.user);
-      navigate('/latihan');
+      navigate('/simulasi');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Registrasi gagal.');
     } finally {
@@ -129,6 +129,18 @@ export default function Register() {
             {loading ? 'Mendaftarkan...' : 'Daftar Sekarang'}
           </button>
         </form>
+
+        <p className="text-center text-xs text-gray-500 leading-relaxed">
+          Dengan mendaftar (termasuk lewat Google), Anda menyetujui{' '}
+          <Link to="/syarat-ketentuan" className="font-bold text-indigo-600 hover:underline">
+            Syarat &amp; Ketentuan
+          </Link>{' '}
+          dan{' '}
+          <Link to="/kebijakan-privasi" className="font-bold text-indigo-600 hover:underline">
+            Kebijakan Privasi
+          </Link>
+          .
+        </p>
 
         <div className="text-center text-sm text-gray-600">
           Sudah punya akun?{' '}

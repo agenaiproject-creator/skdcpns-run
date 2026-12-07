@@ -41,7 +41,8 @@ export default function AdminSimulationsIndex() {
           <div>
             <h2 className="font-extrabold text-2xl text-gray-900">🎯 Manajemen Paket Try Out</h2>
             <p className="text-sm text-gray-500">
-              Buat paket-paket Try Out SKD, atur tampilan di Landing Page, token akses, passing grade & pantau leaderboard.
+              Buat paket Try Out SKD, atur akses gratis/berbayar, kode aktivasi, tampilan Landing Page, passing grade &
+              pantau leaderboard.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -109,9 +110,15 @@ export default function AdminSimulationsIndex() {
                     </div>
 
                     <div className="flex items-center gap-1.5">
-                      <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-extrabold text-xs">
-                        {sim.price_label || 'Gratis'}
-                      </span>
+                      {sim.access_type === 'paid' ? (
+                        <span className="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-800 font-extrabold text-xs">
+                          🔒 Berbayar · {sim.price_label || '-'}
+                        </span>
+                      ) : (
+                        <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-extrabold text-xs">
+                          🆓 {sim.price_label || 'Gratis'}
+                        </span>
+                      )}
                       {sim.token && (
                         <span className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 font-mono font-bold text-xs">
                           🔑 {sim.token}
@@ -141,6 +148,12 @@ export default function AdminSimulationsIndex() {
                       <strong>{sim.participants_count}</strong>
                     </div>
                   </div>
+                  {sim.access_type === 'paid' && (
+                    <p className="mt-2 text-xs text-gray-600">
+                      <strong>{sim.members_count ?? 0}</strong> pemegang akses ·{' '}
+                      <strong>{sim.codes_unused ?? 0}</strong> kode siap dibagikan
+                    </p>
+                  )}
                 </div>
 
                 <div className="pt-3 border-t flex flex-wrap items-center gap-2">
@@ -155,6 +168,12 @@ export default function AdminSimulationsIndex() {
                     className="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs"
                   >
                     ✏️ Edit
+                  </Link>
+                  <Link
+                    to={`/admin/simulations/${sim.id}/akses`}
+                    className="px-3.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 font-bold text-xs"
+                  >
+                    🎟️ Akses &amp; Kode
                   </Link>
                   <button
                     type="button"

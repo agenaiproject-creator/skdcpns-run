@@ -2,6 +2,53 @@ import { Hono } from 'hono';
 import type { AppHonoEnv } from '../env';
 import { requireAdmin } from '../middleware/auth';
 import { formatDateId, formatDurationMinutes, shuffleArray } from '../lib/json';
+import { normalizeDurationRule, type AccessType, type DurationMode } from '../../shared/access';
+import { normalizeMaxAttempts } from '../../shared/event';
+
+interface AccessSettingsInput {
+  access_type?: string;
+  access_duration_mode?: string;
+  access_duration_days?: number | string | null;
+  access_until?: string | null;
+  purchase_url?: string | null;
+  max_attempts?: number | string | null;
+  review_after_end?: boolean;
+  end_time?: string | null;
+}
+
+type AccessValues = [AccessType, DurationMode, number | null, string | null, string | null, number | null, number];
+
+/** Validasi pengaturan akses paket dari form admin. */
+function parseAccessSettings(body: AccessSettingsInput): { values: AccessValues } | { error: string } {
+  const accessType: AccessType = body.access_type === 'paid' ? 'paid' : 'free';
+  const parsed = normalizeDurationRule({
+    mode: body.access_duration_mode,
+    days: body.access_duration_days,
+    until: body.access_until,
+  });
+  if ('error' in parsed) return { error: parsed.error };
+  const url = (body.purchase_url || '').trim();
+  if (url && !/^https?:\/\/\S+$/i.test(url)) {
+    return { error: 'Link pembelian harus diawali http:// atau https://' };
+  }
+  const attempts = normalizeMaxAttempts(body.max_attempts);
+  if ('error' in attempts) return { error: attempts.error };
+  const reviewAfterEnd = body.review_after_end === true ? 1 : 0;
+  if (reviewAfterEnd && !body.end_time) {
+    return { error: 'Isi "Jadwal Selesai" bila pembahasan ditahan sampai event selesai.' };
+  }
+  return {
+    values: [
+      accessType,
+      parsed.rule.mode,
+      parsed.rule.days ?? null,
+      parsed.rule.until ?? null,
+      url ? url.slice(0, 300) : null,
+      attempts.value,
+      reviewAfterEnd,
+    ],
+  };
+}
 
 const adminSimulationsRoutes = new Hono<AppHonoEnv>();
 adminSimulationsRoutes.use('*', requireAdmin);
@@ -10,7 +57,10 @@ adminSimulationsRoutes.get('/admin/simulations', async (c) => {
   const simsRes = await c.env.DB.prepare(
     `SELECT s.*, u.name AS creator_name,
             (SELECT COUNT(*) FROM simulation_questions sq WHERE sq.simulation_id = s.id) AS questions_count,
-            (SELECT COUNT(*) FROM exam_sessions es WHERE es.simulation_id = s.id) AS participants_count
+            (SELECT COUNT(*) FROM exam_sessions es WHERE es.simulation_id = s.id) AS participants_count,
+            (SELECT COUNT(*) FROM user_packages up WHERE up.simulation_id = s.id) AS members_count,
+            (SELECT COUNT(*) FROM activation_codes ac
+               WHERE ac.simulation_id = s.id AND ac.used_by IS NULL AND ac.is_active = 1) AS codes_unused
      FROM simulations s
      LEFT JOIN users u ON u.id = s.created_by
      ORDER BY s.display_order ASC, s.id DESC`
@@ -33,6 +83,9 @@ adminSimulationsRoutes.get('/admin/simulations', async (c) => {
     participants_count: number;
     creator_name: string | null;
     created_at: string;
+    access_type: AccessType;
+    members_count: number;
+    codes_unused: number;
   }>();
 
   return c.json({
@@ -55,6 +108,9 @@ adminSimulationsRoutes.get('/admin/simulations', async (c) => {
       randomize_questions: Boolean(s.randomize_questions),
       questions_count: s.questions_count,
       participants_count: s.participants_count,
+      access_type: s.access_type,
+      members_count: s.members_count,
+      codes_unused: s.codes_unused,
       creator_name: s.creator_name || 'Admin',
       created_at: formatDateId(s.created_at),
     })),
@@ -86,7 +142,7 @@ adminSimulationsRoutes.get('/admin/simulations-meta', async (c) => {
 
 adminSimulationsRoutes.post('/admin/simulations', async (c) => {
   const user = c.get('user');
-  const body = await c.req.json<{
+  const body = await c.req.json<AccessSettingsInput & {
     title?: string;
     description?: string;
     badge?: string | null;
@@ -130,14 +186,19 @@ adminSimulationsRoutes.post('/admin/simulations', async (c) => {
     return c.json({ error: 'Pilih minimal satu soal untuk paket try out.' }, 422);
   }
 
+  const access = parseAccessSettings(body);
+  if ('error' in access) return c.json({ error: access.error }, 422);
+
   const badge = body.badge?.trim() ? body.badge.trim().slice(0, 30) : null;
   const priceLabel = body.price_label?.trim() ? body.price_label.trim().slice(0, 40) : 'Gratis';
   const showOnLanding = body.show_on_landing === false ? 0 : 1;
   const displayOrder = Number.isFinite(Number(body.display_order)) ? Number(body.display_order) : 0;
 
   const inserted = await c.env.DB.prepare(
-    `INSERT INTO simulations (title, description, badge, price_label, show_on_landing, display_order, duration_minutes, token, passing_score, start_time, end_time, is_active, randomize_questions, created_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`
+    `INSERT INTO simulations (title, description, badge, price_label, show_on_landing, display_order, duration_minutes, token, passing_score, start_time, end_time, is_active, randomize_questions, created_by,
+       access_type, access_duration_mode, access_duration_days, access_until, purchase_url,
+       max_attempts, review_after_end)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`
   )
     .bind(
       body.title.trim().slice(0, 160),
@@ -153,7 +214,8 @@ adminSimulationsRoutes.post('/admin/simulations', async (c) => {
       body.end_time || null,
       body.is_active === false ? 0 : 1,
       body.randomize_questions === false ? 0 : 1,
-      user.id
+      user.id,
+      ...access.values
     )
     .first<{ id: number }>();
 
@@ -259,7 +321,7 @@ adminSimulationsRoutes.get('/admin/simulations/:id', async (c) => {
 
 adminSimulationsRoutes.put('/admin/simulations/:id', async (c) => {
   const id = Number(c.req.param('id'));
-  const body = await c.req.json<{
+  const body = await c.req.json<AccessSettingsInput & {
     title?: string;
     description?: string;
     badge?: string | null;
@@ -280,6 +342,9 @@ adminSimulationsRoutes.put('/admin/simulations/:id', async (c) => {
     return c.json({ error: 'Judul dan minimal 1 soal wajib diisi.' }, 422);
   }
 
+  const access = parseAccessSettings(body);
+  if ('error' in access) return c.json({ error: access.error }, 422);
+
   const badge = body.badge?.trim() ? body.badge.trim().slice(0, 30) : null;
   const priceLabel = body.price_label?.trim() ? body.price_label.trim().slice(0, 40) : 'Gratis';
   const showOnLanding = body.show_on_landing === false ? 0 : 1;
@@ -287,7 +352,10 @@ adminSimulationsRoutes.put('/admin/simulations/:id', async (c) => {
 
   await c.env.DB.prepare(
     `UPDATE simulations
-     SET title = ?, description = ?, badge = ?, price_label = ?, show_on_landing = ?, display_order = ?, duration_minutes = ?, token = ?, passing_score = ?, start_time = ?, end_time = ?, is_active = ?, randomize_questions = ?, updated_at = datetime('now')
+     SET title = ?, description = ?, badge = ?, price_label = ?, show_on_landing = ?, display_order = ?, duration_minutes = ?, token = ?, passing_score = ?, start_time = ?, end_time = ?, is_active = ?, randomize_questions = ?,
+         access_type = ?, access_duration_mode = ?, access_duration_days = ?, access_until = ?, purchase_url = ?,
+         max_attempts = ?, review_after_end = ?,
+         updated_at = datetime('now')
      WHERE id = ?`
   )
     .bind(
@@ -304,6 +372,7 @@ adminSimulationsRoutes.put('/admin/simulations/:id', async (c) => {
       body.end_time || null,
       body.is_active === false ? 0 : 1,
       body.randomize_questions === false ? 0 : 1,
+      ...access.values,
       id
     )
     .run();

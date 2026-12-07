@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
+import { LegalFooterLinks } from './Legal';
 import type { PublicTryoutsResponse, SimulationCatalogItem } from '../../shared/types';
 
 export default function Welcome() {
@@ -39,7 +40,7 @@ export default function Welcome() {
           </a>
           {user ? (
             <Link
-              to={user.role === 'admin' ? '/admin/dashboard' : '/latihan'}
+              to={user.role === 'admin' ? '/admin/dashboard' : '/simulasi'}
               className="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm shadow transition"
             >
               Masuk Dashboard →
@@ -90,10 +91,10 @@ export default function Welcome() {
               🎯 Lihat Paket Try Out
             </a>
             <Link
-              to={user ? '/latihan' : '/login'}
+              to={user ? '/simulasi' : '/register'}
               className="px-7 py-4 rounded-2xl bg-gradient-to-r from-fuchsia-600 to-indigo-600 hover:from-fuchsia-500 hover:to-indigo-500 text-white font-black text-base shadow-xl transition"
             >
-              🚀 Mulai Latihan CBT
+              {user ? '🚀 Buka Try Out Saya' : '🚀 Daftar Gratis'}
             </Link>
             <Link
               to={user ? '/live-quiz' : '/login'}
@@ -109,11 +110,7 @@ export default function Welcome() {
                 <span className="font-black text-amber-300 text-lg">{stats.total_packages}</span>
                 <span>Paket Try Out Aktif</span>
               </div>
-              <span className="text-white/20">•</span>
-              <div className="flex items-center gap-2">
-                <span className="font-black text-fuchsia-300 text-lg">{stats.total_questions}+</span>
-                <span>Bank Soal SKD</span>
-              </div>
+              {/* Jumlah bank soal tidak ditampilkan: bank soal bawaan masih berisi soal duplikat, angkanya menyesatkan. */}
               <span className="text-white/20">•</span>
               <div className="flex items-center gap-2">
                 <span className="font-black text-emerald-300 text-lg">{stats.total_participants}</span>
@@ -157,13 +154,13 @@ export default function Welcome() {
               <div className="text-4xl">📦</div>
               <h3 className="font-black text-lg text-white">Belum Ada Paket Try Out yang Dipublikasikan</h3>
               <p className="text-sm text-slate-300 max-w-md mx-auto">
-                Saat ini belum ada paket try out aktif di halaman utama. Anda tetap bisa langsung berlatih melalui Modul Latihan CBT!
+                Paket try out berikutnya sedang disiapkan. Daftar sekarang agar tidak ketinggalan saat paket dibuka.
               </p>
               <Link
-                to={user ? '/latihan' : '/login'}
+                to={user ? '/simulasi' : '/register'}
                 className="inline-block px-6 py-3 rounded-xl bg-amber-400 text-slate-950 font-black text-sm"
               >
-                🚀 Mulai Latihan CBT
+                {user ? '🎯 Buka Try Out' : '🚀 Daftar Gratis'}
               </Link>
             </div>
           ) : (
@@ -283,9 +280,10 @@ export default function Welcome() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-left">
             <div className="bg-white/5 border border-white/10 rounded-2xl p-6 space-y-2">
               <div className="text-3xl">📝</div>
-              <h3 className="font-black text-lg">600+ Soal CBT & Figural</h3>
+              <h3 className="font-black text-lg">Soal SKD Lengkap TWK, TIU & TKP</h3>
               <p className="text-sm text-slate-300">
-                Lengkap dengan 100 gambar SVG Penalaran Figural, pilihan ganda kompleks, autosave, dan pembahasan rinci.
+                Termasuk Penalaran Figural bergambar, pilihan ganda kompleks, TKP berbobot 1–5, jawaban tersimpan otomatis, dan
+                pembahasan rinci.
               </p>
             </div>
             <div className="bg-white/5 border border-white/10 rounded-2xl p-6 space-y-2">
@@ -305,6 +303,10 @@ export default function Welcome() {
           </div>
         </section>
       </main>
+
+      <footer className="border-t border-white/10 py-6 px-6">
+        <LegalFooterLinks className="text-slate-400" />
+      </footer>
     </div>
   );
 }

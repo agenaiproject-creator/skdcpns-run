@@ -47,11 +47,19 @@ export default function AdminQuestionsIndex() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-extrabold text-2xl text-gray-900">📝 Bank Soal CBT ({questions.length} Soal)</h2>
-            <p className="text-sm text-gray-500">Kelola soal untuk Modul Latihan dan Ujian Simulasi.</p>
+            <p className="text-sm text-gray-500">Kelola soal untuk paket Try Out (Modul Latihan kini khusus admin untuk mencoba soal).</p>
           </div>
-          <Link to="/admin/questions/create" className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-xl shadow">
-            ➕ Tambah Soal Baru
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              to="/admin/questions/import"
+              className="px-5 py-2.5 bg-white border border-gray-300 hover:bg-gray-50 text-gray-800 font-bold text-sm rounded-xl"
+            >
+              📥 Impor dari Excel
+            </Link>
+            <Link to="/admin/questions/create" className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-xl shadow">
+              ➕ Tambah Soal Baru
+            </Link>
+          </div>
         </div>
       }
     >

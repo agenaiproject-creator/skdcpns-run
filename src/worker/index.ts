@@ -9,6 +9,10 @@ import adminQuestionsRoutes from './routes/adminQuestions';
 import adminSimulationsRoutes from './routes/adminSimulations';
 import adminLiveQuizQuestionsRoutes from './routes/adminLiveQuizQuestions';
 import adminLiveQuizRoutes from './routes/adminLiveQuiz';
+import packageAccessRoutes from './routes/packageAccess';
+import adminPackageAccessRoutes from './routes/adminPackageAccess';
+import adminUsersRoutes from './routes/adminUsers';
+import adminSalesRoutes from './routes/adminSales';
 
 export { LiveQuizRoomDO } from './durable-objects/LiveQuizRoomDO';
 
@@ -56,10 +60,15 @@ app.route('/api', publicTryoutsRoutes);
 app.route('/api', practiceRoutes);
 app.route('/api', simulationRoutes);
 app.route('/api', liveQuizPlayRoutes);
+// Rute peserta harus sebelum rute admin: middleware requireAdmin milik router admin berlaku untuk rute sesudahnya.
+app.route('/api', packageAccessRoutes);
 app.route('/api', adminQuestionsRoutes);
 app.route('/api', adminSimulationsRoutes);
 app.route('/api', adminLiveQuizQuestionsRoutes);
 app.route('/api', adminLiveQuizRoutes);
+app.route('/api', adminPackageAccessRoutes);
+app.route('/api', adminUsersRoutes);
+app.route('/api', adminSalesRoutes);
 
 app.onError((err, c) => {
   console.error('Worker API Error:', err);

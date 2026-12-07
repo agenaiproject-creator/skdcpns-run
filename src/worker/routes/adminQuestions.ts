@@ -5,6 +5,7 @@ import { safeJsonParse } from '../lib/json';
 import { isSafeImageUrl } from '../lib/security';
 import { detectSkdSubtest } from '../../shared/skd';
 import type { QuestionOption } from '../../shared/types';
+import { IMPORT_MAX_ROWS, questionFingerprint, type ImportQuestionPayload } from '../../shared/questionImport';
 
 function validateAndNormalizeSkdQuestion(
   categoryName: string,
@@ -222,6 +223,93 @@ adminQuestionsRoutes.post('/admin/questions', async (c) => {
     .first<{ id: number }>();
 
   return c.json({ success: true, id: inserted?.id }, 201);
+});
+
+// Impor soal massal (dari Excel/CSV yang sudah dibaca di browser).
+// dry_run = hanya periksa. Jika ada baris tidak valid, tidak ada yang disimpan; soal duplikat dilewati.
+adminQuestionsRoutes.post('/admin/questions/import', async (c) => {
+  const body = await c.req
+    .json<{ questions?: unknown; dry_run?: boolean }>()
+    .catch(() => ({}) as { questions?: unknown; dry_run?: boolean });
+  const items = Array.isArray(body.questions) ? (body.questions as Partial<ImportQuestionPayload>[]) : null;
+  if (!items || items.length === 0) return c.json({ error: 'Tidak ada soal untuk diimpor.' }, 422);
+  if (items.length > IMPORT_MAX_ROWS) {
+    return c.json({ error: `Maksimal ${IMPORT_MAX_ROWS} soal sekali impor.` }, 422);
+  }
+
+  const db = c.env.DB;
+  const [catRes, existingRes] = await Promise.all([
+    db.prepare('SELECT id, name FROM categories').all<{ id: number; name: string }>(),
+    db.prepare('SELECT category_id, question_text FROM questions').all<{ category_id: number; question_text: string }>(),
+  ]);
+  const categories = new Map((catRes.results || []).map((cat) => [cat.id, cat.name]));
+  const seen = new Set((existingRes.results || []).map((q) => `${q.category_id}|${questionFingerprint(q.question_text)}`));
+
+  type RowResult = { row: number; status: 'ok' | 'duplicate' | 'error'; error?: string };
+  const results: RowResult[] = [];
+  const toInsert: D1PreparedStatement[] = [];
+
+  items.forEach((item, idx) => {
+    const row = Number.isInteger(item?.row) ? Number(item.row) : idx + 2;
+    const fail = (error: string) => results.push({ row, status: 'error', error });
+    const categoryName = categories.get(Number(item?.category_id));
+    if (!categoryName) return fail('Kategori tidak ditemukan.');
+    const text = typeof item.question_text === 'string' ? item.question_text.trim() : '';
+    if (text.length > 10_000 || (typeof item.explanation === 'string' && item.explanation.length > 20_000)) {
+      return fail('Teks soal/pembahasan terlalu panjang.');
+    }
+    const validated = validateAndNormalizeSkdQuestion(categoryName, {
+      question_text: text,
+      image_url: item.image_url ?? null,
+      question_type: item.question_type,
+      options: item.options as unknown[],
+      correct_answers: item.correct_answers,
+    });
+    if (!validated.ok) return fail(validated.error);
+    // Kunci & bobot dicocokkan lewat teks opsi, jadi teks opsi wajib unik
+    const optionTexts = validated.options.map((o) =>
+      (typeof o === 'string' ? o : String((o as { text?: string }).text ?? '')).trim().toLowerCase()
+    );
+    if (new Set(optionTexts).size !== optionTexts.length) return fail('Ada opsi yang isinya sama persis.');
+
+    const fp =`${item.category_id}|${questionFingerprint(text)}`;
+    if (seen.has(fp)) {
+      results.push({ row, status: 'duplicate' });
+      return;
+    }
+    seen.add(fp);
+    results.push({ row, status: 'ok' });
+    toInsert.push(
+      db
+        .prepare(
+          `INSERT INTO questions (category_id, question_text, image_url, question_type, options, correct_answers, points, explanation)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+        .bind(
+          Number(item.category_id),
+          text,
+          item.image_url || null,
+          validated.questionType,
+          JSON.stringify(validated.options),
+          JSON.stringify(validated.correctAnswers),
+          validated.points,
+          typeof item.explanation === 'string' && item.explanation.trim() ? item.explanation.trim() : null
+        )
+    );
+  });
+
+  const summary = {
+    ok: results.filter((r) => r.status === 'ok').length,
+    duplicates: results.filter((r) => r.status === 'duplicate').length,
+    errors: results.filter((r) => r.status === 'error').length,
+  };
+  if (body.dry_run || summary.errors > 0) {
+    return c.json({ dry_run: Boolean(body.dry_run), inserted: 0, summary, results }, body.dry_run ? 200 : 422);
+  }
+
+  // Satu batch = satu transaksi di D1: semua tersimpan atau tidak sama sekali
+  if (toInsert.length) await db.batch(toInsert);
+  return c.json({ dry_run: false, inserted: toInsert.length, summary, results }, 201);
 });
 
 adminQuestionsRoutes.put('/admin/questions/:id', async (c) => {

@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import AuthenticatedLayout from '../../../layouts/AuthenticatedLayout';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { isoToWibDate, MAX_DURATION_DAYS, type DurationMode } from '../../../../shared/access';
+import { isoToWibInput, wibInputToIso } from '../../../../shared/datetime';
+import { paidLabelWarnings } from '../../../../shared/event';
 
 interface MetaCat {
   id: number;
@@ -18,13 +20,8 @@ interface MetaQ {
 
 const BADGE_PRESETS = ['POPULER', 'GRATIS', 'TERBARU', 'TRYOUT AKBAR', 'SKD FULL', 'HOTS'];
 
-function toDatetimeLocal(iso: string | null | undefined): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
+/** Jadwal selalu diisi & ditampilkan dalam WIB, tidak bergantung zona waktu laptop admin. */
+const toDatetimeLocal = isoToWibInput;
 
 export default function AdminSimulationForm() {
   const { id } = useParams();
@@ -56,6 +53,8 @@ export default function AdminSimulationForm() {
   const [durationDays, setDurationDays] = useState(30);
   const [untilDate, setUntilDate] = useState('');
   const [purchaseUrl, setPurchaseUrl] = useState('');
+  const [maxAttempts, setMaxAttempts] = useState('');
+  const [reviewAfterEnd, setReviewAfterEnd] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -90,6 +89,8 @@ export default function AdminSimulationForm() {
           access_duration_days?: number | null;
           access_until?: string | null;
           purchase_url?: string | null;
+          max_attempts?: number | null;
+          review_after_end?: number | boolean;
         };
       }>(`/api/admin/simulations/${id}`).then((res) => {
         const s = res.simulation;
@@ -112,6 +113,8 @@ export default function AdminSimulationForm() {
         setDurationDays(s.access_duration_days || 30);
         setUntilDate(isoToWibDate(s.access_until));
         setPurchaseUrl(s.purchase_url || '');
+        setMaxAttempts(s.max_attempts ? String(s.max_attempts) : '');
+        setReviewAfterEnd(Boolean(s.review_after_end));
       });
     }
   }, [id, isEdit]);
@@ -149,8 +152,8 @@ export default function AdminSimulationForm() {
           duration_minutes: durationMinutes,
           token,
           passing_score: passingScore,
-          start_time: startTime ? new Date(startTime).toISOString() : null,
-          end_time: endTime ? new Date(endTime).toISOString() : null,
+          start_time: wibInputToIso(startTime),
+          end_time: wibInputToIso(endTime),
           is_active: isActive,
           randomize_questions: randomize,
           selection_mode: isEdit ? 'manual' : selectionMode,
@@ -161,6 +164,8 @@ export default function AdminSimulationForm() {
           access_duration_days: durationMode === 'days' ? durationDays : null,
           access_until: durationMode === 'until' ? untilDate : null,
           purchase_url: purchaseUrl.trim() || null,
+          max_attempts: maxAttempts.trim() ? Number(maxAttempts) : null,
+          review_after_end: reviewAfterEnd,
         }),
       });
       navigate('/admin/simulations');
@@ -186,6 +191,27 @@ export default function AdminSimulationForm() {
       <div className="py-10 max-w-4xl mx-auto px-4">
         <form onSubmit={handleSubmit} className="bg-white rounded-2xl border p-6 space-y-6 shadow-sm">
           {error && <div className="p-3 rounded-xl bg-rose-50 text-rose-700 text-sm font-bold">⚠️ {error}</div>}
+
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-purple-200 bg-purple-50 p-4">
+            <div className="text-sm text-purple-950">
+              <strong>Membuat Try Out Akbar?</strong> Isi otomatis: berbayar, 1x kesempatan, pembahasan ditahan sampai
+              selesai. Jadwal mulai &amp; selesai tetap Anda isi sendiri.
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setAccessType('paid');
+                setMaxAttempts('1');
+                setReviewAfterEnd(true);
+                setBadge('TRYOUT AKBAR');
+                setRandomize(true);
+                if (priceLabel === 'Gratis') setPriceLabel('');
+              }}
+              className="shrink-0 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-sm font-black"
+            >
+              ⚡ Pakai preset Try Out Akbar
+            </button>
+          </div>
 
           <div className="space-y-4">
             <h3 className="text-sm font-black uppercase tracking-wider text-purple-700">Informasi Paket & Landing Page</h3>
@@ -291,7 +317,10 @@ export default function AdminSimulationForm() {
                     name="access_type"
                     value={value}
                     checked={accessType === value}
-                    onChange={() => setAccessType(value)}
+                    onChange={() => {
+                      setAccessType(value);
+                      if (value === 'paid' && /\bgratis\b/i.test(priceLabel)) setPriceLabel('');
+                    }}
                     className="mt-1 text-purple-600"
                   />
                   <span>
@@ -301,6 +330,12 @@ export default function AdminSimulationForm() {
                 </label>
               ))}
             </fieldset>
+
+            {paidLabelWarnings(accessType, badge, priceLabel).map((w) => (
+              <p key={w} role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
+                ⚠️ {w}
+              </p>
+            ))}
 
             {accessType === 'paid' && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl bg-gray-50 p-4">
@@ -407,7 +442,7 @@ export default function AdminSimulationForm() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1">Jadwal Mulai (Opsional)</label>
+                <label className="block text-sm font-bold text-gray-700 mb-1">Jadwal Mulai (WIB, opsional)</label>
                 <input
                   type="datetime-local"
                   value={startTime}
@@ -416,7 +451,7 @@ export default function AdminSimulationForm() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1">Jadwal Selesai (Opsional)</label>
+                <label className="block text-sm font-bold text-gray-700 mb-1">Jadwal Selesai (WIB, opsional)</label>
                 <input
                   type="datetime-local"
                   value={endTime}
@@ -452,8 +487,55 @@ export default function AdminSimulationForm() {
                   onChange={(e) => setRandomize(e.target.checked)}
                   className="rounded text-purple-600"
                 />
-                🔀 Acak Urutan Soal
+                <span>
+                  🔀 Acak Urutan Soal &amp; Pilihan Jawaban
+                  <span className="block text-[11px] font-normal text-gray-400">
+                    Tiap peserta mendapat urutan berbeda. Soal figural (opsi A–E pada gambar) tidak diacak opsinya.
+                  </span>
+                </span>
               </label>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl bg-gray-50 p-4">
+              <div>
+                <label htmlFor="max_attempts" className="block text-sm font-bold text-gray-700 mb-1">
+                  Batas kesempatan per peserta
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    id="max_attempts"
+                    type="number"
+                    min={1}
+                    max={100}
+                    value={maxAttempts}
+                    onChange={(e) => setMaxAttempts(e.target.value)}
+                    placeholder="Tanpa batas"
+                    className="w-32 rounded-xl border-gray-300 text-sm"
+                  />
+                  <span className="text-sm text-gray-600">kali</span>
+                </div>
+                <p className="text-[11px] text-gray-500 mt-1">Kosongkan untuk tanpa batas. Berlaku bila voucher tidak menentukan jumlah kesempatan sendiri (atur di Akses &amp; Kode → Varian &amp; Harga).</p>
+              </div>
+              <div>
+                <label className="flex items-start gap-2 text-sm font-bold cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={reviewAfterEnd}
+                    onChange={(e) => setReviewAfterEnd(e.target.checked)}
+                    className="mt-0.5 rounded text-purple-600"
+                  />
+                  <span>
+                    🔒 Tahan pembahasan sampai jadwal selesai
+                    <span className="block text-[11px] font-normal text-gray-500">
+                      Peserta tetap melihat skor &amp; analisis, tapi kunci jawaban baru terbuka setelah &quot;Jadwal
+                      Selesai&quot;. Mencegah soal bocor.
+                    </span>
+                  </span>
+                </label>
+                {reviewAfterEnd && !endTime && (
+                  <p className="mt-1 text-[11px] font-bold text-rose-600">Isi &quot;Jadwal Selesai&quot; di atas.</p>
+                )}
+              </div>
             </div>
           </div>
 

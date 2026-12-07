@@ -198,10 +198,10 @@ function TopicBars({ topics, weakest }: { topics: TopicAnalysis[]; weakest: Topi
       </ul>
       {weakest.length > 0 && (
         <Link
-          to="/latihan"
+          to="/simulasi"
           className="mt-5 inline-block rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700"
         >
-          Latih topik terlemah
+          Uji lagi di try out berikutnya →
         </Link>
       )}
     </div>

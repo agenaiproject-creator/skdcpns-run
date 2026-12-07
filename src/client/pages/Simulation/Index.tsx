@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import AuthenticatedLayout from '../../layouts/AuthenticatedLayout';
 import { apiFetch, ApiError } from '../../lib/api';
 import type { SimulationCatalogItem } from '../../../shared/types';
+import { voucherOptionLabel } from '../../../shared/event';
+import { formatWib } from '../../../shared/datetime';
 
 interface SimHistoryItem {
   id: number;
@@ -30,6 +32,27 @@ export default function SimulationIndex() {
   const [redeemError, setRedeemError] = useState('');
   const [redeeming, setRedeeming] = useState(false);
   const [notice, setNotice] = useState('');
+  const [now, setNow] = useState(() => Date.now());
+
+  // Detak per detik untuk hitung mundur jadwal; muat ulang saat jadwal mulai/selesai terlewati
+  const lastTick = useRef(Date.now());
+  useEffect(() => {
+    const t = setInterval(() => {
+      const prev = lastTick.current;
+      const next = Date.now();
+      lastTick.current = next;
+      setNow(next);
+      const crossed = simulations.some((s) =>
+        [s.start_time_iso, s.end_time_iso].some((iso) => {
+          if (!iso) return false;
+          const at = new Date(iso).getTime();
+          return prev < at && next >= at;
+        })
+      );
+      if (crossed) load();
+    }, 1000);
+    return () => clearInterval(t);
+  }, [simulations]);
 
   const load = () =>
     apiFetch<{ simulations: SimulationCatalogItem[]; myHistory: SimHistoryItem[] }>('/api/simulations')
@@ -54,13 +77,20 @@ export default function SimulationIndex() {
     setRedeeming(true);
     setRedeemError('');
     try {
-      const res = await apiFetch<{ simulation_title: string; expires_at: string | null }>('/api/access/redeem', {
+      const res = await apiFetch<{
+        simulation_title: string;
+        expires_at: string | null;
+        attempts_added: number | null;
+        attempts_quota: number | null;
+      }>('/api/access/redeem', {
         method: 'POST',
         body: JSON.stringify({ code: codeInput }),
       });
       setRedeemOpen(false);
       setNotice(
-        `Paket "${res.simulation_title}" aktif ${res.expires_at ? `sampai ${res.expires_at}` : 'selamanya'}. Selamat berlatih!`
+        `Paket "${res.simulation_title}" aktif ${res.expires_at ? `sampai ${res.expires_at}` : 'selamanya'}` +
+          (res.attempts_added ? ` · +${res.attempts_added} kesempatan (total ${res.attempts_quota}x)` : '') +
+          '. Selamat berlatih!'
       );
       await load();
     } catch (err) {
@@ -72,6 +102,9 @@ export default function SimulationIndex() {
 
   const isLocked = (sim: SimulationCatalogItem) =>
     !sim.active_session_id && (sim.access_status === 'locked' || sim.access_status === 'expired');
+  /** Paket berbayar yang kesempatannya habis: bisa ditambah dengan kode voucher baru. */
+  const needsMoreAttempts = (sim: SimulationCatalogItem) =>
+    !sim.active_session_id && sim.access_type === 'paid' && sim.attempts_left === 0;
 
   const startSimulation = async (sim: SimulationCatalogItem, token = '') => {
     setStarting(true);
@@ -98,7 +131,7 @@ export default function SimulationIndex() {
       setTokenError('');
       setTokenModalSim(sim);
     } else {
-      if (confirm(`Mulai Ujian Simulasi "${sim.title}"? Waktu (${sim.duration_minutes} menit) langsung berjalan.`)) {
+      if (confirm(`Mulai Try Out "${sim.title}"? Waktu (${sim.duration_minutes} menit) langsung berjalan.`)) {
         startSimulation(sim);
       }
     }
@@ -108,7 +141,7 @@ export default function SimulationIndex() {
     <AuthenticatedLayout
       header={
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-bold text-xl text-gray-800">🎯 Ujian Simulasi CAT SKD</h2>
+          <h2 className="font-bold text-xl text-gray-800">🎯 Try Out CAT SKD CPNS</h2>
           <button
             type="button"
             onClick={() => openRedeem()}
@@ -135,7 +168,7 @@ export default function SimulationIndex() {
           <div className="p-8 text-center text-gray-500">Memuat daftar ujian simulasi...</div>
         ) : simulations.length === 0 ? (
           <div className="bg-white rounded-2xl p-10 text-center text-gray-500">
-            Belum ada paket Ujian Simulasi yang aktif saat ini.
+            Belum ada paket Try Out yang aktif saat ini.
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -174,27 +207,57 @@ export default function SimulationIndex() {
                       <span className="text-gray-500 block">Passing Grade</span>
                       <strong className="text-indigo-700 text-sm">{sim.passing_score} Poin</strong>
                     </div>
-                    <div>
-                      <span className="text-gray-500 block">Status Jadwal</span>
-                      <strong className={sim.is_open ? 'text-emerald-600' : 'text-rose-600'}>
-                        {sim.is_open ? '🟢 Terbuka' : '🔴 Ditutup'}
-                      </strong>
-                    </div>
+                    <ScheduleStatus sim={sim} now={now} />
+                    {sim.max_attempts != null && !(isLocked(sim) && sim.voucher_variants?.length) && (
+                      <div className="col-span-2">
+                        <span className="text-gray-500 block">Kesempatan mengerjakan</span>
+                        <strong className="text-gray-900">
+                          {sim.max_attempts}x · sisa {sim.attempts_left ?? 0}
+                        </strong>
+                        {sim.attempts_from_voucher && <span className="text-gray-500"> (dari voucher)</span>}
+                      </div>
+                    )}
+                    {sim.voucher_variants && sim.voucher_variants.length > 0 && (isLocked(sim) || needsMoreAttempts(sim)) && (
+                      <div className="col-span-2">
+                        <span className="text-gray-500 block mb-1">Pilihan voucher</span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {sim.voucher_variants.map((v) => (
+                            <span
+                              key={v.name}
+                              className="px-2.5 py-1 rounded-lg bg-white border border-purple-200 text-purple-900 font-bold"
+                            >
+                              {voucherOptionLabel(v)}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    {sim.review_locked && (
+                      <div className="col-span-2 text-gray-600">
+                        📌 Pembahasan dibuka setelah jadwal selesai
+                        {sim.end_time_iso ? ` (${formatLocal(sim.end_time_iso)})` : ''}.
+                      </div>
+                    )}
                   </div>
                 </div>
 
                 <div className="pt-3 border-t flex items-center justify-between gap-3">
                   {sim.completed_session && (
-                    <Link
-                      to={`/simulasi/${sim.completed_session.id}/review`}
-                      className="text-xs font-bold text-indigo-600 hover:underline"
-                    >
-                      Skor Terakhir: {sim.completed_session.score} (
-                      {sim.completed_session.is_passed ? 'Lulus ✅' : 'Belum Lulus'})
-                    </Link>
+                    <div className="flex flex-col gap-1">
+                      <Link
+                        to={`/simulasi/${sim.completed_session.id}/review`}
+                        className="text-xs font-bold text-indigo-600 hover:underline"
+                      >
+                        Skor Terakhir: {sim.completed_session.score} (
+                        {sim.completed_session.is_passed ? 'Lulus ✅' : 'Belum Lulus'})
+                      </Link>
+                      <Link to={`/simulasi/paket/${sim.id}/ranking`} className="text-xs font-bold text-purple-700 hover:underline">
+                        🏆 Lihat ranking
+                      </Link>
+                    </div>
                   )}
 
-                  {isLocked(sim) ? (
+                  {isLocked(sim) || needsMoreAttempts(sim) ? (
                     <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
                       {sim.purchase_url && (
                         <a
@@ -211,17 +274,28 @@ export default function SimulationIndex() {
                         onClick={() => openRedeem(sim)}
                         className="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-sm shadow"
                       >
-                        🎟️ {sim.access_status === 'expired' ? 'Perpanjang dengan kode' : 'Masukkan kode'}
+                        🎟️{' '}
+                        {needsMoreAttempts(sim) && !isLocked(sim)
+                          ? 'Tambah kesempatan'
+                          : sim.access_status === 'expired'
+                            ? 'Perpanjang dengan kode'
+                            : 'Masukkan kode'}
                       </button>
                     </div>
                   ) : (
                     <button
                       type="button"
-                      disabled={!sim.is_open}
+                      disabled={!sim.active_session_id && (!sim.is_open || sim.attempts_left === 0)}
                       onClick={() => handleClickStart(sim)}
                       className="ml-auto px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-sm shadow disabled:opacity-40"
                     >
-                      {sim.active_session_id ? '▶️ Lanjutkan Ujian' : '🚀 Mulai Simulasi'}
+                      {sim.active_session_id
+                        ? '▶️ Lanjutkan Ujian'
+                        : sim.attempts_left === 0
+                          ? '✔️ Kesempatan habis'
+                          : sim.start_time_iso && now < new Date(sim.start_time_iso).getTime()
+                            ? '⏳ Belum dimulai'
+                            : '🚀 Mulai Simulasi'}
                     </button>
                   )}
                 </div>
@@ -232,7 +306,7 @@ export default function SimulationIndex() {
 
         {history.length > 0 && (
           <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
-            <h3 className="text-lg font-extrabold text-gray-900 mb-4">🏆 Riwayat Ujian Simulasi Saya</h3>
+            <h3 className="text-lg font-extrabold text-gray-900 mb-4">🏆 Riwayat Try Out Saya</h3>
             <div className="overflow-x-auto">
               <table className="w-full text-sm text-left">
                 <thead>
@@ -364,6 +438,12 @@ export default function SimulationIndex() {
                 </a>
               </p>
             )}
+            <p className="text-[11px] text-gray-400">
+              Kode tidak bisa diaktifkan?{' '}
+              <Link to="/kebijakan-refund" target="_blank" className="font-semibold text-gray-500 hover:underline">
+                Lihat Kebijakan Refund
+              </Link>
+            </p>
             <div className="flex justify-end gap-2">
               <button
                 type="button"
@@ -384,6 +464,60 @@ export default function SimulationIndex() {
         </div>
       )}
     </AuthenticatedLayout>
+  );
+}
+
+/** Tanggal/jam dalam WIB (sama untuk semua peserta), mis. "Sab, 10 Jan 2027 08.00 WIB". */
+function formatLocal(iso: string): string {
+  return formatWib(iso, {
+    weekday: 'short',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function formatCountdown(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const d = Math.floor(total / 86400);
+  const h = Math.floor((total % 86400) / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d > 0 ? `${d} hari ` : ''}${pad(h)}:${pad(m)}:${pad(s)}`;
+}
+
+function ScheduleStatus({ sim, now }: { sim: SimulationCatalogItem; now: number }) {
+  const start = sim.start_time_iso ? new Date(sim.start_time_iso).getTime() : null;
+  const end = sim.end_time_iso ? new Date(sim.end_time_iso).getTime() : null;
+
+  let label: string;
+  let value: string;
+  let cls = 'text-gray-900';
+  if (start !== null && now < start) {
+    label = `Dimulai ${formatLocal(sim.start_time_iso as string)}`;
+    value = `⏳ ${formatCountdown(start - now)}`;
+    cls = 'text-indigo-700 tabular-nums';
+  } else if (end !== null && now > end) {
+    label = 'Status jadwal';
+    value = '🔴 Sudah selesai';
+    cls = 'text-rose-600';
+  } else if (end !== null) {
+    label = `Ditutup ${formatLocal(sim.end_time_iso as string)}`;
+    value = `🟢 Sisa ${formatCountdown(end - now)}`;
+    cls = 'text-emerald-700 tabular-nums';
+  } else {
+    label = 'Status jadwal';
+    value = sim.is_open ? '🟢 Terbuka' : '🔴 Ditutup';
+    cls = sim.is_open ? 'text-emerald-600' : 'text-rose-600';
+  }
+  return (
+    <div>
+      <span className="text-gray-500 block">{label}</span>
+      <strong className={cls}>{value}</strong>
+    </div>
   );
 }
 

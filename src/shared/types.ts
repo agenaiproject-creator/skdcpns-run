@@ -101,6 +101,19 @@ export interface SimulationCatalogItem {
   access_expires_at?: string | null;
   access_days_left?: number | null;
   purchase_url?: string | null;
+  /** Jadwal mentah (ISO) untuk hitung mundur di browser. */
+  start_time_iso?: string | null;
+  end_time_iso?: string | null;
+  /** Batas kesempatan per peserta (null = tanpa batas). */
+  max_attempts?: number | null;
+  /** true bila batas kesempatan berasal dari voucher yang dimasukkan peserta. */
+  attempts_from_voucher?: boolean;
+  attempts_used?: number;
+  attempts_left?: number | null;
+  /** Pilihan voucher yang bisa dibeli (paket berbayar). */
+  voucher_variants?: { name: string; attempts: number | null; price: number }[];
+  /** Pembahasan masih ditahan sampai jadwal selesai. */
+  review_locked?: boolean;
   /** Ringkasan admin. */
   members_count?: number;
   codes_unused?: number;
@@ -135,6 +148,7 @@ export interface SimulationSessionInfo {
 
 export interface SimulationReviewInfo {
   id: number;
+  simulation_id?: number | null;
   simulation_title: string;
   total_questions: number;
   correct_answers_count: number;

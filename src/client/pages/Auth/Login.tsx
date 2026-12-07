@@ -37,7 +37,7 @@ export default function Login() {
 
   useEffect(() => {
     if (user?.role === 'user') {
-      navigate('/latihan', { replace: true });
+      navigate('/simulasi', { replace: true });
     }
   }, [user, navigate]);
 
@@ -51,7 +51,7 @@ export default function Login() {
         body: JSON.stringify({ email, password }),
       });
       setUser(res.user);
-      navigate('/latihan', { replace: true });
+      navigate('/simulasi', { replace: true });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Login gagal.');
     } finally {
@@ -127,6 +127,16 @@ export default function Login() {
               className="w-full rounded-xl border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
               required
             />
+            <details className="mt-2 text-xs text-gray-600">
+              <summary className="cursor-pointer font-bold text-indigo-600 hover:underline w-fit ml-auto">Lupa password?</summary>
+              <div className="mt-2 rounded-xl bg-indigo-50 border border-indigo-100 p-3 space-y-1 leading-relaxed">
+                <p>
+                  Hubungi admin atau penjual tempat Anda membeli (chat Shopee/WhatsApp) dan sebutkan email akun Anda.
+                  Admin akan mengirim <b>password sementara</b>; paket dan riwayat ujian Anda tetap aman.
+                </p>
+                <p>Jika dulu mendaftar dengan Google, cukup tekan tombol Google di atas.</p>
+              </div>
+            </details>
           </div>
 
           <button

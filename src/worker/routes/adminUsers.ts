@@ -3,6 +3,7 @@ import type { AppHonoEnv } from '../env';
 import { requireAdmin } from '../middleware/auth';
 import { formatDateId, sqliteUtcToIso } from '../lib/json';
 import { daysRemaining, isAccessActive } from '../../shared/access';
+import { generateTemporaryPassword, hashPassword } from '../lib/password';
 
 const adminUsersRoutes = new Hono<AppHonoEnv>();
 adminUsersRoutes.use('*', requireAdmin);
@@ -269,6 +270,36 @@ adminUsersRoutes.get('/admin/users/:id', async (c) => {
       finished_at: e.finished_at ? formatDateId(e.finished_at) : null,
     })),
     paid_packages: paidRes.results || [],
+  });
+});
+
+// Reset password peserta (untuk pembeli yang lupa password). Password sementara hanya ditampilkan sekali.
+adminUsersRoutes.post('/admin/users/:id/reset-password', async (c) => {
+  const id = Number(c.req.param('id'));
+  if (!Number.isInteger(id) || id <= 0) return c.json({ error: 'Peserta tidak ditemukan.' }, 404);
+
+  const user = await c.env.DB.prepare('SELECT id, name, email, role FROM users WHERE id = ?')
+    .bind(id)
+    .first<{ id: number; name: string; email: string; role: string }>();
+  if (!user) return c.json({ error: 'Peserta tidak ditemukan.' }, 404);
+  if (user.role !== 'user') {
+    return c.json({ error: 'Password akun admin tidak bisa direset dari sini.' }, 422);
+  }
+
+  const temporaryPassword = generateTemporaryPassword();
+  const hash = await hashPassword(temporaryPassword);
+  // Ganti password & keluarkan semua sesi lama (mis. perangkat yang hilang) secara atomik
+  await c.env.DB.batch([
+    c.env.DB.prepare(`UPDATE users SET password_hash = ?, updated_at = datetime('now') WHERE id = ?`).bind(hash, id),
+    c.env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(id),
+  ]);
+
+  c.header('Cache-Control', 'no-store');
+  return c.json({
+    success: true,
+    name: user.name,
+    email: user.email,
+    temporary_password: temporaryPassword,
   });
 });
 

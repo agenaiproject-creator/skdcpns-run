@@ -27,13 +27,22 @@ export default function PracticeIndex() {
   const [startingId, setStartingId] = useState<number | null>(null);
   const [error, setError] = useState('');
 
-  useEffect(() => {
+  const load = () =>
     apiFetch<PracticeIndexResponse>('/api/practice')
       .then(setData)
       .catch((e) => setError(e instanceof ApiError ? e.message : 'Gagal memuat data.'));
+
+  useEffect(() => {
+    load();
   }, []);
 
+  const active = data?.activeSession ?? null;
+
   const handleStart = async (categoryId: number) => {
+    if (active?.category.id === categoryId) {
+      navigate(`/latihan/${active.id}`);
+      return;
+    }
     if (!confirm('Apakah Anda siap memulai latihan ini? Waktu akan langsung berjalan.')) return;
     setStartingId(categoryId);
     setError('');
@@ -45,6 +54,11 @@ export default function PracticeIndex() {
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Gagal memulai latihan.');
       setStartingId(null);
+      // Mis. latihan lain dimulai dari tab berbeda: segarkan agar banner "sedang berjalan" muncul
+      if (e instanceof ApiError && e.status === 409) {
+        load();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     }
   };
 
@@ -126,14 +140,37 @@ export default function PracticeIndex() {
                   </div>
 
                   <div className="mt-6 pt-4 border-t border-gray-50">
-                    <button
-                      type="button"
-                      disabled={startingId === cat.id || cat.questions_count === 0}
-                      onClick={() => handleStart(cat.id)}
-                      className="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm transition disabled:opacity-50"
-                    >
-                      {startingId === cat.id ? 'Menyiapkan Soal...' : 'Mulai Latihan →'}
-                    </button>
+                    {active && active.category.id === cat.id ? (
+                      <button
+                        type="button"
+                        onClick={() => handleStart(cat.id)}
+                        className="w-full py-2.5 px-4 bg-orange-500 hover:bg-orange-600 text-white font-bold rounded-xl text-sm transition"
+                      >
+                        ⏱️ Lanjutkan Latihan →
+                      </button>
+                    ) : active ? (
+                      <div>
+                        <button
+                          type="button"
+                          disabled
+                          className="w-full py-2.5 px-4 bg-gray-100 text-gray-400 font-semibold rounded-xl text-sm cursor-not-allowed"
+                        >
+                          🔒 Mulai Latihan
+                        </button>
+                        <p className="mt-2 text-xs text-gray-500 text-center">
+                          Selesaikan dulu latihan <b>{active.category.name}</b>.
+                        </p>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={startingId === cat.id || cat.questions_count === 0}
+                        onClick={() => handleStart(cat.id)}
+                        className="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm transition disabled:opacity-50"
+                      >
+                        {startingId === cat.id ? 'Menyiapkan Soal...' : 'Mulai Latihan →'}
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}

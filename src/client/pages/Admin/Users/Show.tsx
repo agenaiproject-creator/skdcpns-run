@@ -44,6 +44,19 @@ interface UserDetail {
   paid_packages: { id: number; title: string }[];
 }
 
+/** Pesan siap tempel (chat Shopee/WhatsApp) setelah reset password. */
+function resetMessage(user: { name: string; email: string }, password: string): string {
+  return [
+    `Halo ${user.name}, password akun try out Anda sudah direset.`,
+    '',
+    `Login: ${window.location.origin}/login`,
+    `Email: ${user.email}`,
+    `Password sementara: ${password}`,
+    '',
+    'Setelah login, segera ganti password di menu Profil. Paket dan riwayat ujian Anda tetap aman.',
+  ].join('\n');
+}
+
 export default function AdminUserShow() {
   const { id } = useParams();
   const [data, setData] = useState<UserDetail | null>(null);
@@ -51,6 +64,9 @@ export default function AdminUserShow() {
   const [message, setMessage] = useState('');
   const [grantSimId, setGrantSimId] = useState('');
   const [granting, setGranting] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  const [tempPassword, setTempPassword] = useState('');
+  const [copied, setCopied] = useState<'' | 'password' | 'message'>('');
 
   const load = () =>
     apiFetch<UserDetail>(`/api/admin/users/${id}`)
@@ -61,6 +77,8 @@ export default function AdminUserShow() {
       .catch((err) => setError(err instanceof ApiError ? err.message : 'Gagal memuat data peserta.'));
 
   useEffect(() => {
+    setTempPassword('');
+    setCopied('');
     load();
   }, [id]);
 
@@ -81,6 +99,38 @@ export default function AdminUserShow() {
       setError(err instanceof ApiError ? err.message : 'Gagal memberi akses.');
     } finally {
       setGranting(false);
+    }
+  };
+
+  const resetPassword = async () => {
+    if (!data) return;
+    const ok = window.confirm(
+      `Reset password ${data.user.name} (${data.user.email})?\n\nPassword lama tidak berlaku lagi dan peserta akan keluar dari semua perangkat.`
+    );
+    if (!ok) return;
+    setResetting(true);
+    setMessage('');
+    setError('');
+    setCopied('');
+    try {
+      const res = await apiFetch<{ temporary_password: string }>(`/api/admin/users/${data.user.id}/reset-password`, {
+        method: 'POST',
+      });
+      setTempPassword(res.temporary_password);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Gagal mereset password.');
+    } finally {
+      setResetting(false);
+    }
+  };
+
+  const copy = async (text: string, which: 'password' | 'message') => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(which);
+      window.setTimeout(() => setCopied((cur) => (cur === which ? '' : cur)), 2000);
+    } catch {
+      setError('Gagal menyalin otomatis. Blok teksnya lalu salin manual.');
     }
   };
 
@@ -145,6 +195,58 @@ export default function AdminUserShow() {
             </div>
           ))}
         </div>
+
+        {user.role === 'user' && (
+          <div className="bg-white rounded-2xl border border-gray-200 p-5 space-y-3">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h3 className="font-extrabold text-gray-900">Akun &amp; login</h3>
+                <p className="text-sm text-gray-500 max-w-xl">
+                  Peserta lupa password? Buat password sementara, lalu kirimkan ke peserta. Peserta otomatis keluar dari
+                  semua perangkat dan bisa menggantinya sendiri di menu Profil.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={resetPassword}
+                disabled={resetting}
+                className="px-4 py-2 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 text-sm font-black text-gray-800 disabled:opacity-40"
+              >
+                {resetting ? 'Mereset...' : '🔑 Reset password'}
+              </button>
+            </div>
+
+            {tempPassword && (
+              <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-3">
+                <div className="text-sm text-amber-900">
+                  <span className="font-bold">Password sementara</span> (hanya ditampilkan sekali, salin sekarang):
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <code className="rounded-lg bg-white border border-amber-200 px-3 py-1.5 text-lg font-black tracking-wider text-gray-900 select-all">
+                    {tempPassword}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={() => copy(tempPassword, 'password')}
+                    className="px-3 py-1.5 rounded-lg bg-white border border-gray-300 hover:bg-gray-50 text-xs font-bold text-gray-800"
+                  >
+                    {copied === 'password' ? '✓ Tersalin' : 'Salin password'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => copy(resetMessage(user, tempPassword), 'message')}
+                    className="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-xs font-black text-white"
+                  >
+                    {copied === 'message' ? '✓ Tersalin' : '💬 Salin pesan untuk peserta'}
+                  </button>
+                </div>
+                <pre className="whitespace-pre-wrap rounded-lg bg-white/70 border border-amber-100 p-3 text-xs text-gray-700 font-sans">
+                  {resetMessage(user, tempPassword)}
+                </pre>
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="bg-white rounded-2xl border border-gray-200 p-5 space-y-4">
           <h3 className="font-extrabold text-gray-900">Paket yang dimiliki</h3>

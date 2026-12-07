@@ -4,6 +4,7 @@ import { requireAuth } from '../middleware/auth';
 import { checkRateLimit } from '../lib/security';
 import { formatDateId } from '../lib/json';
 import { grantAccess } from '../lib/access';
+import { recordCodeSale } from '../lib/sales';
 import { normalizeActivationCode, type DurationMode } from '../../shared/access';
 
 const packageAccessRoutes = new Hono<AppHonoEnv>();
@@ -28,7 +29,7 @@ packageAccessRoutes.post('/access/redeem', async (c) => {
 
   const row = await c.env.DB.prepare(
     `SELECT ac.id, ac.simulation_id, ac.duration_mode, ac.duration_days, ac.duration_until, ac.is_active, ac.used_by,
-            s.title, s.is_active AS sim_active
+            ac.attempts, s.title, s.is_active AS sim_active
      FROM activation_codes ac
      JOIN simulations s ON s.id = ac.simulation_id
      WHERE ac.code = ?`
@@ -42,6 +43,7 @@ packageAccessRoutes.post('/access/redeem', async (c) => {
       duration_until: string | null;
       is_active: number;
       used_by: number | null;
+      attempts: number | null;
       title: string;
       sim_active: number;
     }>();
@@ -65,19 +67,23 @@ packageAccessRoutes.post('/access/redeem', async (c) => {
     return c.json({ error: 'Kode ini sudah pernah dipakai.' }, 422);
   }
 
-  const expiresAt = await grantAccess(c.env.DB, {
+  const { expiresAt, attemptsQuota } = await grantAccess(c.env.DB, {
     userId: user.id,
     simulationId: row.simulation_id,
     rule: { mode: row.duration_mode, days: row.duration_days, until: row.duration_until },
     source: 'code',
     activationCodeId: row.id,
+    addAttempts: row.attempts,
   });
+  await recordCodeSale(c.env.DB, row.id);
 
   return c.json({
     success: true,
     simulation_id: row.simulation_id,
     simulation_title: row.title,
     expires_at: expiresAt ? formatDateId(expiresAt) : null,
+    attempts_added: row.attempts,
+    attempts_quota: attemptsQuota,
   });
 });
 

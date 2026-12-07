@@ -3,6 +3,7 @@ import type { AppHonoEnv } from '../env';
 import { requireAdmin } from '../middleware/auth';
 import { formatDateId, formatDurationMinutes, shuffleArray } from '../lib/json';
 import { normalizeDurationRule, type AccessType, type DurationMode } from '../../shared/access';
+import { normalizeMaxAttempts } from '../../shared/event';
 
 interface AccessSettingsInput {
   access_type?: string;
@@ -10,9 +11,12 @@ interface AccessSettingsInput {
   access_duration_days?: number | string | null;
   access_until?: string | null;
   purchase_url?: string | null;
+  max_attempts?: number | string | null;
+  review_after_end?: boolean;
+  end_time?: string | null;
 }
 
-type AccessValues = [AccessType, DurationMode, number | null, string | null, string | null];
+type AccessValues = [AccessType, DurationMode, number | null, string | null, string | null, number | null, number];
 
 /** Validasi pengaturan akses paket dari form admin. */
 function parseAccessSettings(body: AccessSettingsInput): { values: AccessValues } | { error: string } {
@@ -27,6 +31,12 @@ function parseAccessSettings(body: AccessSettingsInput): { values: AccessValues 
   if (url && !/^https?:\/\/\S+$/i.test(url)) {
     return { error: 'Link pembelian harus diawali http:// atau https://' };
   }
+  const attempts = normalizeMaxAttempts(body.max_attempts);
+  if ('error' in attempts) return { error: attempts.error };
+  const reviewAfterEnd = body.review_after_end === true ? 1 : 0;
+  if (reviewAfterEnd && !body.end_time) {
+    return { error: 'Isi "Jadwal Selesai" bila pembahasan ditahan sampai event selesai.' };
+  }
   return {
     values: [
       accessType,
@@ -34,6 +44,8 @@ function parseAccessSettings(body: AccessSettingsInput): { values: AccessValues 
       parsed.rule.days ?? null,
       parsed.rule.until ?? null,
       url ? url.slice(0, 300) : null,
+      attempts.value,
+      reviewAfterEnd,
     ],
   };
 }
@@ -184,8 +196,9 @@ adminSimulationsRoutes.post('/admin/simulations', async (c) => {
 
   const inserted = await c.env.DB.prepare(
     `INSERT INTO simulations (title, description, badge, price_label, show_on_landing, display_order, duration_minutes, token, passing_score, start_time, end_time, is_active, randomize_questions, created_by,
-       access_type, access_duration_mode, access_duration_days, access_until, purchase_url)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`
+       access_type, access_duration_mode, access_duration_days, access_until, purchase_url,
+       max_attempts, review_after_end)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`
   )
     .bind(
       body.title.trim().slice(0, 160),
@@ -341,6 +354,7 @@ adminSimulationsRoutes.put('/admin/simulations/:id', async (c) => {
     `UPDATE simulations
      SET title = ?, description = ?, badge = ?, price_label = ?, show_on_landing = ?, display_order = ?, duration_minutes = ?, token = ?, passing_score = ?, start_time = ?, end_time = ?, is_active = ?, randomize_questions = ?,
          access_type = ?, access_duration_mode = ?, access_duration_days = ?, access_until = ?, purchase_url = ?,
+         max_attempts = ?, review_after_end = ?,
          updated_at = datetime('now')
      WHERE id = ?`
   )

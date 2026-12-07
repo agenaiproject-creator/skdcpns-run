@@ -71,3 +71,24 @@ export async function verifyPassword(password: string, storedHash: string | null
   const actualHex = await deriveKeyHex(password, fromHex(saltHex), iterations);
   return timingSafeEqual(actualHex, expectedHex);
 }
+
+/** Huruf/angka yang mudah dibaca & diketik ulang dari chat (tanpa 0/O, 1/l/I). */
+const TEMP_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+
+/**
+ * Password sementara acak untuk reset oleh admin, mis. "Kx7m-Pq2r-9vTa" (12 karakter acak, ~68 bit).
+ * Rejection sampling agar setiap karakter peluangnya sama.
+ */
+export function generateTemporaryPassword(groups = 3, groupSize = 4): string {
+  const n = TEMP_ALPHABET.length;
+  const limit = 256 - (256 % n);
+  const chars: string[] = [];
+  while (chars.length < groups * groupSize) {
+    for (const b of crypto.getRandomValues(new Uint8Array(32))) {
+      if (b < limit && chars.length < groups * groupSize) chars.push(TEMP_ALPHABET[b % n]);
+    }
+  }
+  const out: string[] = [];
+  for (let i = 0; i < groups; i++) out.push(chars.slice(i * groupSize, (i + 1) * groupSize).join(''));
+  return out.join('-');
+}

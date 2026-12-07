@@ -55,12 +55,11 @@ export default function AuthenticatedLayout({ header, children }: Props) {
               </div>
 
               <div className="hidden space-x-6 sm:-my-px sm:ml-8 sm:flex">
-                <Link
-                  to={isAdmin ? '/admin/dashboard' : '/latihan'}
-                  className={navClass(isAdmin ? isActive('/admin/dashboard') : false)}
-                >
-                  Dashboard
-                </Link>
+                {isAdmin && (
+                  <Link to="/admin/dashboard" className={navClass(isActive('/admin/dashboard'))}>
+                    Dashboard
+                  </Link>
+                )}
 
                 {isAdmin ? (
                   <>
@@ -72,6 +71,9 @@ export default function AuthenticatedLayout({ header, children }: Props) {
                     </Link>
                     <Link to="/admin/peserta" className={navClass(isActive('/admin/peserta'))}>
                       👥 Peserta
+                    </Link>
+                    <Link to="/admin/penjualan" className={navClass(isActive('/admin/penjualan'))}>
+                      💰 Penjualan
                     </Link>
                     <Link
                       to="/admin/live-quiz-questions"
@@ -85,11 +87,8 @@ export default function AuthenticatedLayout({ header, children }: Props) {
                   </>
                 ) : (
                   <>
-                    <Link to="/latihan" className={navClass(isActive('/latihan'))}>
-                      Modul Latihan
-                    </Link>
                     <Link to="/simulasi" className={navClass(isActive('/simulasi'))}>
-                      Ujian Simulasi
+                      🎯 Try Out
                     </Link>
                     <Link to="/live-quiz" className={navClass(isActive('/live-quiz'))}>
                       <span className="font-bold text-fuchsia-600">⚡ Live Quiz (Kahoot)</span>
@@ -169,6 +168,9 @@ export default function AuthenticatedLayout({ header, children }: Props) {
                 <Link to="/admin/peserta" onClick={() => setMobileOpen(false)} className={mobileClass(isActive('/admin/peserta'))}>
                   👥 Peserta
                 </Link>
+                <Link to="/admin/penjualan" onClick={() => setMobileOpen(false)} className={mobileClass(isActive('/admin/penjualan'))}>
+                  💰 Penjualan
+                </Link>
                 <Link to="/admin/live-quiz-questions" onClick={() => setMobileOpen(false)} className={mobileClass(isActive('/admin/live-quiz-questions'))}>
                   🎨 Bank Soal Kahoot
                 </Link>
@@ -178,11 +180,8 @@ export default function AuthenticatedLayout({ header, children }: Props) {
               </>
             ) : (
               <>
-                <Link to="/latihan" onClick={() => setMobileOpen(false)} className={mobileClass(isActive('/latihan'))}>
-                  Modul Latihan
-                </Link>
                 <Link to="/simulasi" onClick={() => setMobileOpen(false)} className={mobileClass(isActive('/simulasi'))}>
-                  Ujian Simulasi
+                  🎯 Try Out
                 </Link>
                 <Link to="/live-quiz" onClick={() => setMobileOpen(false)} className={mobileClass(isActive('/live-quiz'))}>
                   ⚡ Live Quiz (Kahoot)

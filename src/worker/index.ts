@@ -12,6 +12,7 @@ import adminLiveQuizRoutes from './routes/adminLiveQuiz';
 import packageAccessRoutes from './routes/packageAccess';
 import adminPackageAccessRoutes from './routes/adminPackageAccess';
 import adminUsersRoutes from './routes/adminUsers';
+import adminSalesRoutes from './routes/adminSales';
 
 export { LiveQuizRoomDO } from './durable-objects/LiveQuizRoomDO';
 
@@ -67,6 +68,7 @@ app.route('/api', adminLiveQuizQuestionsRoutes);
 app.route('/api', adminLiveQuizRoutes);
 app.route('/api', adminPackageAccessRoutes);
 app.route('/api', adminUsersRoutes);
+app.route('/api', adminSalesRoutes);
 
 app.onError((err, c) => {
   console.error('Worker API Error:', err);

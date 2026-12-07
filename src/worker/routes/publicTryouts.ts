@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import type { AppHonoEnv } from '../env';
 import { formatDateId } from '../lib/json';
+import { displayBadge, displayPriceLabel, type VoucherOption } from '../../shared/event';
 
 const publicTryoutsRoutes = new Hono<AppHonoEnv>();
 
@@ -18,9 +19,9 @@ function isPackageOpen(sim: {
 
 // Katalog publik Paket Try Out untuk Landing Page (tanpa membocorkan token!)
 publicTryoutsRoutes.get('/public/tryouts', async (c) => {
-  const [pkgsRes, breakdownRes, qCountRow, pCountRow] = await Promise.all([
+  const [pkgsRes, breakdownRes, qCountRow, pCountRow, variantsRes] = await Promise.all([
     c.env.DB.prepare(
-      `SELECT s.id, s.title, s.description, s.badge, s.price_label, s.duration_minutes,
+      `SELECT s.id, s.title, s.description, s.badge, s.price_label, s.access_type, s.duration_minutes,
               s.passing_score, s.start_time, s.end_time, s.is_active, s.show_on_landing, s.display_order,
               CASE WHEN s.token IS NOT NULL AND TRIM(s.token) != '' THEN 1 ELSE 0 END AS has_token,
               (SELECT COUNT(*) FROM simulation_questions sq WHERE sq.simulation_id = s.id) AS questions_count,
@@ -34,6 +35,7 @@ publicTryoutsRoutes.get('/public/tryouts', async (c) => {
       description: string | null;
       badge: string | null;
       price_label: string | null;
+      access_type: string;
       duration_minutes: number;
       passing_score: number;
       start_time: string | null;
@@ -61,7 +63,21 @@ publicTryoutsRoutes.get('/public/tryouts', async (c) => {
     }>(),
     c.env.DB.prepare('SELECT COUNT(*) AS cnt FROM questions').first<{ cnt: number }>(),
     c.env.DB.prepare('SELECT COUNT(*) AS cnt FROM users WHERE role = ?').bind('user').first<{ cnt: number }>(),
+    c.env.DB.prepare('SELECT simulation_id, name, attempts, price FROM voucher_variants WHERE is_active = 1').all<{
+      simulation_id: number;
+      name: string;
+      attempts: number | null;
+      price: number;
+    }>(),
   ]);
+
+  // Harga paket berbayar mengikuti varian voucher aktif (mis. "mulai Rp 5.000")
+  const variantsBySim = new Map<number, VoucherOption[]>();
+  for (const v of variantsRes.results || []) {
+    const list = variantsBySim.get(v.simulation_id) ?? [];
+    list.push({ name: v.name, attempts: v.attempts, price: Number(v.price) });
+    variantsBySim.set(v.simulation_id, list);
+  }
 
   const breakdownMap = new Map<number, { name: string; count: number }[]>();
   for (const row of breakdownRes.results || []) {
@@ -74,8 +90,8 @@ publicTryoutsRoutes.get('/public/tryouts', async (c) => {
     id: s.id,
     title: s.title,
     description: s.description,
-    badge: s.badge,
-    price_label: s.price_label || 'Gratis',
+    badge: displayBadge(s.access_type, s.badge),
+    price_label: displayPriceLabel(s.access_type, variantsBySim.get(s.id) ?? [], s.price_label),
     show_on_landing: Boolean(s.show_on_landing),
     display_order: s.display_order,
     duration_minutes: s.duration_minutes,

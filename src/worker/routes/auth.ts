@@ -256,7 +256,7 @@ authRoutes.get('/auth/google/callback', async (c) => {
     }
 
     await createSession(c, user.id);
-    return c.redirect('/latihan');
+    return c.redirect('/simulasi');
   } catch (err) {
     console.error('Google OAuth callback error:', err);
     return c.redirect('/login?error=google_exchange_failed');

@@ -26,6 +26,8 @@ export default function SimulationIndex() {
   const [tokenInput, setTokenInput] = useState('');
   const [tokenError, setTokenError] = useState('');
   const [starting, setStarting] = useState(false);
+  const [confirmSim, setConfirmSim] = useState<SimulationCatalogItem | null>(null);
+  const [startError, setStartError] = useState<{ message: string; activeSessionId: number | null } | null>(null);
   const [redeemOpen, setRedeemOpen] = useState(false);
   const [redeemFor, setRedeemFor] = useState<SimulationCatalogItem | null>(null);
   const [codeInput, setCodeInput] = useState('');
@@ -109,6 +111,7 @@ export default function SimulationIndex() {
   const startSimulation = async (sim: SimulationCatalogItem, token = '') => {
     setStarting(true);
     setTokenError('');
+    setStartError(null);
     try {
       const res = await apiFetch<{ session_id: number }>(`/api/simulations/start/${sim.id}`, {
         method: 'POST',
@@ -116,10 +119,21 @@ export default function SimulationIndex() {
       });
       navigate(`/simulasi/${res.session_id}`);
     } catch (err) {
-      setTokenError(err instanceof ApiError ? err.message : 'Gagal memulai simulasi.');
+      const message = err instanceof ApiError ? err.message : 'Gagal memulai simulasi.';
+      const activeId = err instanceof ApiError ? Number(err.data.active_session_id) || null : null;
+      setTokenError(message);
+      setStartError({ message, activeSessionId: activeId });
       setStarting(false);
     }
   };
+
+  /** Kalimat pemakaian kesempatan, ditampilkan sebelum ujian dimulai. */
+  const quotaText = (sim: SimulationCatalogItem) =>
+    sim.attempts_left !== null && sim.attempts_left !== undefined
+      ? `Memulai ujian akan memakai 1 kesempatan (tersisa ${sim.attempts_left}${
+          sim.max_attempts ? ` dari ${sim.max_attempts}` : ''
+        }). Kesempatan yang sudah dipakai tidak dapat dikembalikan.`
+      : 'Paket ini tidak dibatasi jumlah kesempatan.';
 
   const handleClickStart = (sim: SimulationCatalogItem) => {
     if (sim.active_session_id) {
@@ -131,9 +145,8 @@ export default function SimulationIndex() {
       setTokenError('');
       setTokenModalSim(sim);
     } else {
-      if (confirm(`Mulai Try Out "${sim.title}"? Waktu (${sim.duration_minutes} menit) langsung berjalan.`)) {
-        startSimulation(sim);
-      }
+      setStartError(null);
+      setConfirmSim(sim);
     }
   };
 
@@ -354,6 +367,55 @@ export default function SimulationIndex() {
         )}
       </div>
 
+      {/* Konfirmasi mulai ujian (pemakaian kesempatan) */}
+      {confirmSim && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+          <div role="dialog" aria-modal="true" className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+            <h3 className="text-lg font-semibold text-slate-900">Mulai Try Out sekarang?</h3>
+            <p className="mt-1 text-sm font-medium text-slate-700">{confirmSim.title}</p>
+            <ul className="mt-4 space-y-2 text-sm text-slate-600 list-disc pl-5">
+              <li>{quotaText(confirmSim)}</li>
+              <li>
+                Waktu {confirmSim.duration_minutes} menit langsung berjalan dan tidak bisa dijeda. Bila terputus, lanjutkan
+                dari perangkat mana pun selama waktu belum habis.
+              </li>
+              <li>Pastikan koneksi stabil dan Anda punya waktu luang yang cukup.</li>
+            </ul>
+            {startError && (
+              <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+                {startError.message}
+                {startError.activeSessionId && (
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/simulasi/${startError.activeSessionId}`)}
+                    className="mt-2 block font-semibold text-rose-800 underline"
+                  >
+                    Buka ujian yang sedang berjalan
+                  </button>
+                )}
+              </div>
+            )}
+            <div className="mt-6 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmSim(null)}
+                className="px-4 py-2.5 rounded-lg border border-slate-300 text-sm font-semibold text-slate-700"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={starting}
+                onClick={() => startSimulation(confirmSim)}
+                className="px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold disabled:opacity-60"
+              >
+                {starting ? 'Memulai…' : 'Mulai sekarang'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Modal Input Token */}
       {tokenModalSim && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
@@ -369,7 +431,17 @@ export default function SimulationIndex() {
               placeholder="Contoh: SKD2026"
               className="w-full text-center font-mono font-black text-xl tracking-widest rounded-xl border-gray-300 uppercase"
             />
+            <p className="text-xs text-gray-500">{quotaText(tokenModalSim)}</p>
             {tokenError && <p className="text-xs font-bold text-rose-600">⚠️ {tokenError}</p>}
+            {startError?.activeSessionId && (
+              <button
+                type="button"
+                onClick={() => navigate(`/simulasi/${startError.activeSessionId}`)}
+                className="text-xs font-semibold text-blue-700 underline"
+              >
+                Buka ujian yang sedang berjalan
+              </button>
+            )}
             <div className="flex justify-end gap-2">
               <button
                 type="button"

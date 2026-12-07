@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import type { UserProfile } from '../../shared/types';
 import { apiFetch } from '../lib/api';
+import { setAuthNotice } from '../lib/authNotice';
 
 interface AuthContextValue {
   user: UserProfile | null;
@@ -20,7 +21,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshAuth = useCallback(async () => {
     try {
-      const res = await apiFetch<{ user: UserProfile | null; google_enabled: boolean }>('/api/auth/me');
+      const res = await apiFetch<{
+        user: UserProfile | null;
+        google_enabled: boolean;
+        session_notice_message?: string | null;
+      }>('/api/auth/me');
+      if (res.session_notice_message) setAuthNotice(res.session_notice_message);
       setUser(res.user);
       setGoogleEnabled(res.google_enabled);
     } catch {

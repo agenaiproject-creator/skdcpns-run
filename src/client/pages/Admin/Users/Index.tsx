@@ -14,6 +14,7 @@ interface UserListItem {
   tryouts_completed: number;
   best_tryout_score: number | null;
   active_packages: number;
+  suspended?: boolean;
 }
 interface UsersResponse {
   stats: { total: number; new_7d: number; new_30d: number; active_30d: number; with_package: number };
@@ -134,7 +135,7 @@ export default function AdminUsersIndex() {
       header={
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-extrabold text-2xl text-gray-900">👥 Data Peserta</h2>
+            <h2 className="font-extrabold text-2xl text-gray-900">Data Peserta</h2>
             <p className="text-sm text-gray-500">Semua akun peserta yang mendaftar, aktivitas ujian, dan paket aktifnya.</p>
           </div>
           <button
@@ -143,7 +144,7 @@ export default function AdminUsersIndex() {
             disabled={exporting || !data || data.total === 0}
             className="px-4 py-2.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 font-bold text-sm rounded-xl shadow-sm disabled:opacity-40"
           >
-            {exporting ? 'Menyiapkan...' : `⬇️ Ekspor CSV${data ? ` (${data.total})` : ''}`}
+            {exporting ? 'Menyiapkan...' : `Ekspor CSV${data ? ` (${data.total})` : ''}`}
           </button>
         </div>
       }
@@ -240,6 +241,11 @@ export default function AdminUsersIndex() {
                         <Link to={`/admin/peserta/${u.id}`} className="font-bold text-gray-900 hover:text-purple-700">
                           {u.name}
                         </Link>
+                        {u.suspended && (
+                          <span className="ml-2 rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
+                            Dibekukan
+                          </span>
+                        )}
                         <div className="text-xs text-gray-500">{u.email}</div>
                       </td>
                       <td className="py-3 px-4 text-xs text-gray-700 whitespace-nowrap">

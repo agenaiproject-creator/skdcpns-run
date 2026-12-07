@@ -46,7 +46,7 @@ export default function AdminQuestionsIndex() {
       header={
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-extrabold text-2xl text-gray-900">📝 Bank Soal CBT ({questions.length} Soal)</h2>
+            <h2 className="font-extrabold text-2xl text-gray-900">Bank Soal CBT ({questions.length} Soal)</h2>
             <p className="text-sm text-gray-500">Kelola soal untuk paket Try Out (Modul Latihan kini khusus admin untuk mencoba soal).</p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -54,10 +54,10 @@ export default function AdminQuestionsIndex() {
               to="/admin/questions/import"
               className="px-5 py-2.5 bg-white border border-gray-300 hover:bg-gray-50 text-gray-800 font-bold text-sm rounded-xl"
             >
-              📥 Impor dari Excel
+              Impor dari Excel
             </Link>
             <Link to="/admin/questions/create" className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-xl shadow">
-              ➕ Tambah Soal Baru
+              Tambah Soal Baru
             </Link>
           </div>
         </div>
@@ -72,7 +72,7 @@ export default function AdminQuestionsIndex() {
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="🔍 Cari teks soal..."
+            placeholder="Cari teks soal..."
             className="flex-1 rounded-xl border-gray-300 text-sm"
           />
           <select
@@ -114,14 +114,14 @@ export default function AdminQuestionsIndex() {
                     </td>
                     <td className="py-3 px-4 max-w-md">
                       <p className="line-clamp-2 text-gray-800 font-medium">{q.question_text}</p>
-                      {q.image_url && <span className="text-[11px] text-emerald-600 font-bold">🖼️ Ada Gambar</span>}
+                      {q.image_url && <span className="text-[11px] text-emerald-600 font-bold">Ada Gambar</span>}
                     </td>
                     <td className="py-3 px-4 text-center text-xs font-bold">
                       {hasWeightedOptionPoints(q.options)
-                        ? '📊 Skala 1–5'
+                        ? 'Skala 1–5'
                         : q.question_type === 'multiple'
-                          ? '☑️ Multiple'
-                          : '🎯 Single'}
+                          ? 'Multiple'
+                          : 'Single'}
                     </td>
                     <td className="py-3 px-4 text-center font-bold">
                       {hasWeightedOptionPoints(q.options) ? '1–5' : `${q.points}`}
@@ -149,7 +149,7 @@ export default function AdminQuestionsIndex() {
                 onClick={() => setPage((p) => p - 1)}
                 className="px-3 py-1.5 rounded-lg border font-bold disabled:opacity-40"
               >
-                ⬅️ Prev
+                ← Sebelumnya
               </button>
               <span className="px-2 py-1.5 font-bold">Hal {page}/{totalPages}</span>
               <button
@@ -158,7 +158,7 @@ export default function AdminQuestionsIndex() {
                 onClick={() => setPage((p) => p + 1)}
                 className="px-3 py-1.5 rounded-lg border font-bold disabled:opacity-40"
               >
-                Next ➡️
+                Berikutnya →
               </button>
             </div>
           </div>

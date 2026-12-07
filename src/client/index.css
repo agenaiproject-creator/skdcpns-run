@@ -1,3 +1,14 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/*
+ * Header halaman admin dibuat seragam di semua menu, apa pun kelas yang
+ * dipakai tiap halaman (selektor ini lebih spesifik daripada utilitas).
+ */
+.page-header h2 {
+  @apply text-xl font-semibold tracking-tight text-slate-900;
+}
+.page-header p {
+  @apply text-sm text-slate-500;
+}

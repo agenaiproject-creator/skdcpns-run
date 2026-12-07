@@ -145,11 +145,11 @@ export default function AdminQuestionsImport() {
       header={
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-extrabold text-2xl text-gray-900">📥 Impor Soal dari Excel</h2>
+            <h2 className="font-extrabold text-2xl text-gray-900">Impor Soal dari Excel</h2>
             <p className="text-sm text-gray-500">Tambah banyak soal sekaligus (maks {IMPORT_MAX_ROWS} per impor).</p>
           </div>
           <Link to="/admin/questions" className="px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-xl text-sm font-bold text-gray-700">
-            ⬅️ Bank Soal
+            Bank Soal
           </Link>
         </div>
       }
@@ -175,7 +175,7 @@ export default function AdminQuestionsImport() {
                 onClick={downloadTemplate}
                 className="px-3.5 py-2 rounded-xl border border-gray-300 hover:bg-gray-50 text-sm font-bold text-gray-800"
               >
-                ⬇️ Unduh template Excel (CSV)
+                Unduh template Excel (CSV)
               </button>
             </div>
             <p className="text-sm text-gray-600">
@@ -184,7 +184,7 @@ export default function AdminQuestionsImport() {
             </p>
             <div className="flex flex-wrap items-center gap-3">
               <label className="px-3.5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-sm font-bold text-gray-800 cursor-pointer">
-                📄 Pilih file CSV
+                Pilih file CSV
                 <input type="file" accept=".csv,.tsv,.txt,text/csv" onChange={onFile} className="sr-only" />
               </label>
               {fileName && <span className="text-xs text-gray-500">{fileName}</span>}
@@ -273,7 +273,7 @@ export default function AdminQuestionsImport() {
             </div>
             {counts.error > 0 && (
               <p className="px-5 pb-3 text-xs text-rose-700">
-                Perbaiki baris bertanda ⚠ di Excel lalu tempel ulang. Impor hanya berjalan jika semua baris valid.
+                Perbaiki baris bertanda di Excel lalu tempel ulang. Impor hanya berjalan jika semua baris valid.
               </p>
             )}
             <div className="overflow-x-auto">

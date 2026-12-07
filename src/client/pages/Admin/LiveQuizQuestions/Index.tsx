@@ -51,15 +51,15 @@ export default function AdminLiveQuizQuestionsIndex() {
       header={
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="font-extrabold text-2xl text-gray-900">🎨 Bank Soal Khusus Live Quiz (Kahoot)</h2>
+            <h2 className="font-extrabold text-2xl text-gray-900">Bank Soal Khusus Live Quiz (Kahoot)</h2>
             <p className="text-sm text-gray-500">Terpisah dari Bank Soal CBT dan tersimpan permanen untuk event selanjutnya.</p>
           </div>
           <div className="flex gap-2">
             <Link to="/admin/live-quiz/create" className="px-4 py-2.5 bg-indigo-50 text-indigo-700 font-bold text-sm rounded-xl border border-indigo-200">
-              ⚡ Buat Event
+              Buat Event
             </Link>
             <Link to="/admin/live-quiz-questions/create" className="px-5 py-2.5 bg-gradient-to-r from-fuchsia-600 to-indigo-600 text-white font-bold text-sm rounded-xl shadow">
-              ➕ Buat Soal Kahoot Baru
+              Buat Soal Kahoot Baru
             </Link>
           </div>
         </div>
@@ -86,7 +86,7 @@ export default function AdminLiveQuizQuestionsIndex() {
                   selectedTopic === t.name ? 'bg-fuchsia-600 text-white' : 'bg-indigo-50 text-indigo-800'
                 }`}
               >
-                🏷️ {t.name} ({t.count})
+                {t.name} ({t.count})
               </button>
             ))}
           </div>
@@ -94,7 +94,7 @@ export default function AdminLiveQuizQuestionsIndex() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="🔍 Cari pertanyaan..."
+            placeholder="Cari pertanyaan..."
             className="rounded-xl border-gray-300 text-sm md:w-64"
           />
         </div>
@@ -105,18 +105,18 @@ export default function AdminLiveQuizQuestionsIndex() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span className="px-3 py-1 rounded-lg bg-fuchsia-100 text-fuchsia-900 font-extrabold text-xs">
-                    🏷️ {q.topic}
+                    {q.topic}
                   </span>
                   <span className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-bold text-xs">
-                    ⏱️ {q.time_limit}s
+                    {q.time_limit}s
                   </span>
                 </div>
                 <div className="flex gap-2">
                   <Link to={`/admin/live-quiz-questions/${q.id}/edit`} className="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 font-bold text-xs border border-amber-200">
-                    ✏️ Edit
+                    Edit
                   </Link>
                   <button type="button" onClick={() => handleDelete(q.id)} className="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 font-bold text-xs border border-rose-200">
-                    🗑️ Hapus
+                    Hapus
                   </button>
                 </div>
               </div>

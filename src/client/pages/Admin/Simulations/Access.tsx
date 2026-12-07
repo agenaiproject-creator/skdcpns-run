@@ -471,7 +471,7 @@ export default function AdminSimulationAccess() {
 
   if (!data) {
     return (
-      <AuthenticatedLayout header={<h2 className="font-extrabold text-xl text-gray-900">🎟️ Akses &amp; Kode</h2>}>
+      <AuthenticatedLayout header={<h2 className="font-extrabold text-xl text-gray-900">Akses &amp; Kode</h2>}>
         <div className="p-10 text-center text-gray-500 font-semibold">{message?.text || 'Memuat data akses...'}</div>
       </AuthenticatedLayout>
     );
@@ -485,9 +485,9 @@ export default function AdminSimulationAccess() {
       header={
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-extrabold text-xl text-gray-900">🎟️ Akses &amp; Kode: {sim.title}</h2>
+            <h2 className="font-extrabold text-xl text-gray-900">Akses &amp; Kode: {sim.title}</h2>
             <p className="text-sm text-gray-500">
-              {sim.access_type === 'paid' ? '🔒 Paket berbayar' : '🆓 Paket gratis'} · Masa aktif default: {defaultLabel}
+              {sim.access_type === 'paid' ? 'Paket berbayar' : 'Paket gratis'} · Masa aktif default: {defaultLabel}
             </p>
           </div>
           <div className="flex gap-2">
@@ -495,10 +495,10 @@ export default function AdminSimulationAccess() {
               to={`/admin/simulations/${sim.id}/edit`}
               className="px-4 py-2 bg-white border border-gray-200 hover:bg-gray-50 rounded-xl text-sm font-bold text-gray-700"
             >
-              ⚙️ Ubah pengaturan
+              Ubah pengaturan
             </Link>
             <Link to="/admin/simulations" className="px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-xl text-sm font-bold text-gray-700">
-              ⬅️ Kembali
+              Kembali
             </Link>
           </div>
         </div>
@@ -507,7 +507,7 @@ export default function AdminSimulationAccess() {
       <div className="py-8 max-w-6xl mx-auto px-4 space-y-6">
         {sim.access_type === 'free' && (
           <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-            ⚠️ Paket ini masih <strong>Gratis</strong>, jadi semua peserta bisa mengerjakannya tanpa kode. Ubah ke{' '}
+            Paket ini masih <strong>Gratis</strong>, jadi semua peserta bisa mengerjakannya tanpa kode. Ubah ke{' '}
             <strong>Berbayar</strong> lewat &quot;Ubah pengaturan&quot; agar akses &amp; kode di bawah berlaku.
           </div>
         )}
@@ -541,9 +541,9 @@ export default function AdminSimulationAccess() {
         <div role="tablist" className="flex gap-2">
           {(
             [
-              ['variants', `🏷️ Varian & Harga (${data.variants.length})`],
-              ['codes', `🎟️ Kode aktivasi (${data.stats.codes_total})`],
-              ['members', `👥 Peserta (${data.stats.members})`],
+              ['variants', `Varian & Harga (${data.variants.length})`],
+              ['codes', `Kode aktivasi (${data.stats.codes_total})`],
+              ['members', `Peserta (${data.stats.members})`],
             ] as const
           ).map(([key, label]) => (
             <button
@@ -774,14 +774,14 @@ export default function AdminSimulationAccess() {
                           <div className="font-bold text-gray-900">{m.name}</div>
                           <div className="text-xs text-gray-500">{m.email}</div>
                         </td>
-                        <td className="py-3 px-4 text-xs text-gray-700">{m.source === 'code' ? '🎟️ Kode' : '👤 Admin'}</td>
+                        <td className="py-3 px-4 text-xs text-gray-700">{m.source === 'code' ? 'Kode' : 'Admin'}</td>
                         <td className="py-3 px-4">
                           <span
                             className={`px-2.5 py-1 rounded-full text-xs font-extrabold ${
                               m.is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
                             }`}
                           >
-                            {m.is_active ? '✓ Aktif' : '⌛ Habis'}
+                            {m.is_active ? '✓ Aktif' : 'Habis'}
                           </span>
                         </td>
                         <td className="py-3 px-4 text-xs text-gray-700">
@@ -928,7 +928,7 @@ export default function AdminSimulationAccess() {
               )}
               {data.variants.length === 0 && (
                 <p className="text-xs text-amber-800">
-                  💡 Tip: buat varian dulu di tab <strong>Varian &amp; Harga</strong> (mis. 1x Rp 5.000, 5x Rp 19.000) agar
+                  Tip: buat varian dulu di tab <strong>Varian &amp; Harga</strong> (mis. 1x Rp 5.000, 5x Rp 19.000) agar
                   harga &amp; kesempatan terisi otomatis dan laporan pendapatan tercatat.
                 </p>
               )}
@@ -944,7 +944,7 @@ export default function AdminSimulationAccess() {
                       onClick={copyNewCodes}
                       className="px-3 py-1.5 rounded-lg bg-white border text-xs font-bold text-gray-700 hover:bg-gray-50"
                     >
-                      📋 Salin semua
+                      Salin semua
                     </button>
                     <button
                       type="button"
@@ -953,7 +953,7 @@ export default function AdminSimulationAccess() {
                       }
                       className="px-3 py-1.5 rounded-lg bg-white border text-xs font-bold text-gray-700 hover:bg-gray-50"
                     >
-                      ⬇️ Unduh CSV
+                      Unduh CSV
                     </button>
                     <button
                       type="button"
@@ -1002,7 +1002,7 @@ export default function AdminSimulationAccess() {
                   disabled={filteredCodes.length === 0}
                   className="px-4 py-2 rounded-xl bg-white border text-sm font-bold text-gray-700 hover:bg-gray-50 disabled:opacity-40"
                 >
-                  ⬇️ Ekspor CSV ({filteredCodes.length})
+                  Ekspor CSV ({filteredCodes.length})
                 </button>
               </div>
               <div className="overflow-x-auto">
@@ -1058,7 +1058,7 @@ export default function AdminSimulationAccess() {
                                   className="px-3 py-1.5 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 font-bold text-xs"
                                   title="Salin kode + cara pakai, siap ditempel di chat pembeli"
                                 >
-                                  📋 Pesan pembeli
+                                  Pesan pembeli
                                 </button>
                               )}
                               {!k.used && (

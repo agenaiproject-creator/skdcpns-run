@@ -4,6 +4,8 @@ import { requireAdmin } from '../middleware/auth';
 import { formatDateId, sqliteUtcToIso } from '../lib/json';
 import { daysRemaining, isAccessActive } from '../../shared/access';
 import { generateTemporaryPassword, hashPassword } from '../lib/password';
+import { logAccountEvent } from '../lib/accountLog';
+import { accountRiskSignals, MAX_ACTIVE_DEVICES } from '../../shared/accountSecurity';
 
 const adminUsersRoutes = new Hono<AppHonoEnv>();
 adminUsersRoutes.use('*', requireAdmin);
@@ -42,6 +44,7 @@ interface UserRow {
   last_exam_at: string | null;
   last_login_at: string | null;
   active_packages: number;
+  suspended: number;
 }
 
 // Daftar peserta + ringkasan
@@ -100,13 +103,17 @@ adminUsersRoutes.get('/admin/users', async (c) => {
   const [listRes, countRow, statsRow] = await Promise.all([
     c.env.DB.prepare(
       `SELECT u.id, u.name, u.email, u.google_id, (u.password_hash IS NOT NULL) AS has_password, u.created_at,
+              (u.suspended_at IS NOT NULL) AS suspended,
               (SELECT COUNT(*) FROM exam_sessions es WHERE es.user_id = u.id AND es.status = 'completed') AS exams_completed,
               (SELECT COUNT(*) FROM exam_sessions es
                  WHERE es.user_id = u.id AND es.status = 'completed' AND es.simulation_id IS NOT NULL) AS tryouts_completed,
               (SELECT MAX(es.score) FROM exam_sessions es
                  WHERE es.user_id = u.id AND es.status = 'completed' AND es.simulation_id IS NOT NULL) AS best_tryout_score,
               (SELECT MAX(es.started_at) FROM exam_sessions es WHERE es.user_id = u.id) AS last_exam_at,
-              (SELECT MAX(s.created_at) FROM sessions s WHERE s.user_id = u.id) AS last_login_at,
+              COALESCE(
+                (SELECT MAX(ae.created_at) FROM account_events ae WHERE ae.user_id = u.id AND ae.event = 'login'),
+                (SELECT MAX(s.created_at) FROM sessions s WHERE s.user_id = u.id)
+              ) AS last_login_at,
               (SELECT COUNT(*) FROM user_packages up
                  WHERE up.user_id = u.id AND (up.expires_at IS NULL OR up.expires_at > ?)) AS active_packages
        FROM users u
@@ -161,6 +168,7 @@ adminUsersRoutes.get('/admin/users', async (c) => {
         tryouts_completed: u.tryouts_completed,
         best_tryout_score: u.best_tryout_score === null ? null : Number(u.best_tryout_score),
         active_packages: u.active_packages,
+        suspended: Boolean(u.suspended),
       };
     }),
   });
@@ -171,7 +179,7 @@ adminUsersRoutes.get('/admin/users/:id', async (c) => {
   const id = Number(c.req.param('id'));
   const user = await c.env.DB.prepare(
     `SELECT id, name, email, role, google_id, (password_hash IS NOT NULL) AS has_password, avatar_url, created_at,
-            (SELECT MAX(s.created_at) FROM sessions s WHERE s.user_id = users.id) AS last_login_at
+            COALESCE((SELECT MAX(ae.created_at) FROM account_events ae WHERE ae.user_id = users.id AND ae.event = 'login'), (SELECT MAX(s.created_at) FROM sessions s WHERE s.user_id = users.id)) AS last_login_at
      FROM users WHERE id = ?`
   )
     .bind(id)
@@ -301,6 +309,120 @@ adminUsersRoutes.post('/admin/users/:id/reset-password', async (c) => {
     email: user.email,
     temporary_password: temporaryPassword,
   });
+});
+
+// Keamanan akun: perangkat aktif, log aktivitas, tanda pemakaian bersama, status beku.
+adminUsersRoutes.get('/admin/users/:id/security', async (c) => {
+  const id = Number(c.req.param('id'));
+  if (!Number.isInteger(id) || id <= 0) return c.json({ error: 'Peserta tidak ditemukan.' }, 404);
+
+  const user = await c.env.DB.prepare('SELECT id, role, suspended_at, suspended_reason FROM users WHERE id = ?')
+    .bind(id)
+    .first<{ id: number; role: string; suspended_at: string | null; suspended_reason: string | null }>();
+  if (!user) return c.json({ error: 'Peserta tidak ditemukan.' }, 404);
+
+  const nowIso = new Date().toISOString();
+  const [devicesRes, eventsRes, switchRow] = await Promise.all([
+    c.env.DB.prepare(
+      `SELECT device_label, ip, city, created_at FROM sessions
+       WHERE user_id = ? AND revoked_reason IS NULL AND expires_at > ?
+       ORDER BY rowid DESC`
+    )
+      .bind(id, nowIso)
+      .all<{ device_label: string | null; ip: string | null; city: string | null; created_at: string }>(),
+    c.env.DB.prepare(
+      `SELECT event, device_label, ip, city, country, detail, created_at FROM account_events
+       WHERE user_id = ? ORDER BY id DESC LIMIT 100`
+    )
+      .bind(id)
+      .all<{
+        event: string;
+        device_label: string | null;
+        ip: string | null;
+        city: string | null;
+        country: string | null;
+        detail: string | null;
+        created_at: string;
+      }>(),
+    c.env.DB.prepare(
+      'SELECT COALESCE(MAX(device_switch_count), 0) AS max_switch, COALESCE(SUM(device_switch_count), 0) AS total_switch FROM exam_sessions WHERE user_id = ?'
+    )
+      .bind(id)
+      .first<{ max_switch: number; total_switch: number }>(),
+  ]);
+
+  const events = (eventsRes.results || []).map((e) => ({ ...e, created_at: sqliteUtcToIso(e.created_at) || e.created_at }));
+  const maxSwitch = Number(switchRow?.max_switch ?? 0);
+
+  c.header('Cache-Control', 'no-store');
+  return c.json({
+    suspended_at: user.suspended_at,
+    suspended_at_label: user.suspended_at ? formatDateId(user.suspended_at) : null,
+    suspended_reason: user.suspended_reason,
+    max_devices: MAX_ACTIVE_DEVICES,
+    devices: (devicesRes.results || []).map((d) => ({
+      device_label: d.device_label || 'Perangkat tidak dikenal',
+      ip: d.ip,
+      city: d.city,
+      logged_in_at: formatDateId(sqliteUtcToIso(d.created_at) || d.created_at),
+    })),
+    exam_switches: { max_per_exam: maxSwitch, total: Number(switchRow?.total_switch ?? 0) },
+    signals: accountRiskSignals(events, maxSwitch),
+    events: events.map((e) => ({ ...e, created_at_label: formatDateId(e.created_at) })),
+  });
+});
+
+// Bekukan akun: peserta tidak bisa login/memakai aplikasi sampai dipulihkan.
+adminUsersRoutes.post('/admin/users/:id/suspend', async (c) => {
+  const id = Number(c.req.param('id'));
+  const body = await c.req.json<{ reason?: string }>().catch(() => ({ reason: '' }));
+  const reason = (body.reason || '').trim().slice(0, 300);
+  if (!reason) return c.json({ error: 'Tuliskan alasan pembekuan (akan dicatat).' }, 422);
+
+  const user = await c.env.DB.prepare('SELECT id, role, suspended_at FROM users WHERE id = ?')
+    .bind(id)
+    .first<{ id: number; role: string; suspended_at: string | null }>();
+  if (!user) return c.json({ error: 'Peserta tidak ditemukan.' }, 404);
+  if (user.role !== 'user') return c.json({ error: 'Akun admin tidak bisa dibekukan.' }, 422);
+  if (user.suspended_at) return c.json({ error: 'Akun ini sudah dibekukan.' }, 422);
+
+  await c.env.DB.prepare(
+    `UPDATE users SET suspended_at = ?, suspended_reason = ?, updated_at = datetime('now') WHERE id = ?`
+  )
+    .bind(new Date().toISOString(), reason, id)
+    .run();
+  await logAccountEvent(c, id, 'suspended', `Oleh admin: ${reason}`);
+  return c.json({ success: true });
+});
+
+// Pulihkan akun yang dibekukan. Semua sesi lama dihapus, peserta login ulang.
+adminUsersRoutes.post('/admin/users/:id/unsuspend', async (c) => {
+  const id = Number(c.req.param('id'));
+  const user = await c.env.DB.prepare('SELECT id, suspended_at FROM users WHERE id = ?')
+    .bind(id)
+    .first<{ id: number; suspended_at: string | null }>();
+  if (!user) return c.json({ error: 'Peserta tidak ditemukan.' }, 404);
+  if (!user.suspended_at) return c.json({ error: 'Akun ini tidak sedang dibekukan.' }, 422);
+
+  await c.env.DB.batch([
+    c.env.DB.prepare(
+      `UPDATE users SET suspended_at = NULL, suspended_reason = NULL, updated_at = datetime('now') WHERE id = ?`
+    ).bind(id),
+    c.env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(id),
+  ]);
+  await logAccountEvent(c, id, 'unsuspended', 'Dipulihkan oleh admin');
+  return c.json({ success: true });
+});
+
+// Keluarkan peserta dari semua perangkat (tanpa membekukan akun).
+adminUsersRoutes.post('/admin/users/:id/logout-all', async (c) => {
+  const id = Number(c.req.param('id'));
+  const user = await c.env.DB.prepare('SELECT id, role FROM users WHERE id = ?')
+    .bind(id)
+    .first<{ id: number; role: string }>();
+  if (!user || user.role !== 'user') return c.json({ error: 'Peserta tidak ditemukan.' }, 404);
+  const res = await c.env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(id).run();
+  return c.json({ success: true, removed: Number(res.meta?.changes ?? 0) });
 });
 
 export default adminUsersRoutes;

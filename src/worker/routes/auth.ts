@@ -2,7 +2,8 @@ import { Hono } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import type { AppHonoEnv } from '../env';
 import { hashPassword, verifyPassword } from '../lib/password';
-import { createSession, destroySession, getSessionFromRequest } from '../lib/session';
+import { createSession, destroySession, lookupSession, SESSION_COOKIE_NAME, SESSION_NOTICE_MESSAGES } from '../lib/session';
+import { logAccountEvent } from '../lib/accountLog';
 import {
   buildGoogleAuthUrl,
   exchangeGoogleCodeForUser,
@@ -15,11 +16,16 @@ const authRoutes = new Hono<AppHonoEnv>();
 
 // Info status login & konfigurasi Google OAuth
 authRoutes.get('/auth/me', async (c) => {
-  const session = await getSessionFromRequest(c);
+  const session = await lookupSession(c);
   const googleEnabled = Boolean(c.env.GOOGLE_CLIENT_ID && c.env.GOOGLE_CLIENT_SECRET);
+  const notice = session.ok ? null : session.notice;
+  // Sesi yang sudah dikeluarkan: hapus cookie supaya pesan hanya muncul sekali.
+  if (notice) deleteCookie(c, SESSION_COOKIE_NAME, { path: '/' });
   return c.json({
-    user: session?.user ?? null,
+    user: session.ok ? session.user : null,
     google_enabled: googleEnabled,
+    session_notice: notice,
+    session_notice_message: notice ? SESSION_NOTICE_MESSAGES[notice] : null,
   });
 });
 
@@ -60,7 +66,7 @@ authRoutes.post('/auth/register', async (c) => {
     return c.json({ error: 'Gagal mendaftarkan akun.' }, 500);
   }
 
-  await createSession(c, inserted.id);
+  await createSession(c, inserted.id, 'user');
   return c.json({ user: { ...inserted, has_google: false } }, 201);
 });
 
@@ -90,7 +96,7 @@ async function authenticateWithRole(
   }
 
   const user = await c.env.DB.prepare(
-    'SELECT id, name, email, password_hash, role, avatar_url, google_id FROM users WHERE email = ?'
+    'SELECT id, name, email, password_hash, role, avatar_url, google_id, suspended_at FROM users WHERE email = ?'
   )
     .bind(email)
     .first<{
@@ -101,6 +107,7 @@ async function authenticateWithRole(
       role: 'admin' | 'user';
       avatar_url: string | null;
       google_id: string | null;
+      suspended_at: string | null;
     }>();
 
   if (!user) {
@@ -132,8 +139,13 @@ async function authenticateWithRole(
     );
   }
 
+  if (user.suspended_at && user.role !== 'admin') {
+    await logAccountEvent(c, user.id, 'login_blocked', 'Akun dibekukan');
+    return c.json({ error: SESSION_NOTICE_MESSAGES.account_suspended, code: 'account_suspended' }, 403);
+  }
+
   await resetRateLimit(c.env.DB, rlKey);
-  await createSession(c, user.id);
+  await createSession(c, user.id, user.role);
   return c.json({
     user: {
       id: user.id,
@@ -223,17 +235,23 @@ authRoutes.get('/auth/google/callback', async (c) => {
     }
 
     const email = googleUser.email.toLowerCase();
-    let user = await c.env.DB.prepare('SELECT id, role, google_id FROM users WHERE google_id = ? OR email = ?')
+    let user = await c.env.DB.prepare(
+      'SELECT id, role, google_id, suspended_at FROM users WHERE google_id = ? OR email = ?'
+    )
       .bind(googleUser.sub, email)
-      .first<{ id: number; role: 'admin' | 'user'; google_id: string | null }>();
+      .first<{ id: number; role: 'admin' | 'user'; google_id: string | null; suspended_at?: string | null }>();
 
     if (!user) {
       user = await c.env.DB.prepare(
         `INSERT INTO users (name, email, google_id, avatar_url, role) VALUES (?, ?, ?, ?, 'user') RETURNING id, role, google_id`
       )
         .bind((googleUser.name || email.split('@')[0]).slice(0, 100), email, googleUser.sub, googleUser.picture || null)
-        .first<{ id: number; role: 'admin' | 'user'; google_id: string | null }>();
+        .first<{ id: number; role: 'admin' | 'user'; google_id: string | null; suspended_at?: string | null }>();
     } else {
+      if (user.suspended_at) {
+        await logAccountEvent(c, user.id, 'login_blocked', 'Akun dibekukan (Google)');
+        return c.redirect('/login?error=account_suspended');
+      }
       if (user.role === 'admin') {
         return c.redirect('/login?error=restricted_account');
       }
@@ -255,7 +273,7 @@ authRoutes.get('/auth/google/callback', async (c) => {
       return c.redirect('/login?error=restricted_account');
     }
 
-    await createSession(c, user.id);
+    await createSession(c, user.id, 'user');
     return c.redirect('/simulasi');
   } catch (err) {
     console.error('Google OAuth callback error:', err);
@@ -328,6 +346,11 @@ authRoutes.put('/profile/password', requireAuth, async (c) => {
 // Hapus Akun
 authRoutes.delete('/profile', requireAuth, async (c) => {
   const user = c.get('user');
+  // Akun admin tidak boleh menghapus dirinya sendiri: panel bisa terkunci
+  // tanpa admin sama sekali.
+  if (user.role === 'admin') {
+    return c.json({ error: 'Akun admin tidak dapat dihapus dari panel.' }, 403);
+  }
   await destroySession(c);
   await c.env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id).run();
   return c.json({ success: true });

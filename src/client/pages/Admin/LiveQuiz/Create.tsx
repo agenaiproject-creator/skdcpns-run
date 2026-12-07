@@ -135,9 +135,9 @@ export default function AdminLiveQuizCreate() {
     <AuthenticatedLayout
       header={
         <div className="flex items-center justify-between">
-          <h2 className="font-extrabold text-2xl text-gray-900">⚡ Buat Event / Room Live Quiz Baru</h2>
+          <h2 className="font-extrabold text-2xl text-gray-900">Buat Event / Room Live Quiz Baru</h2>
           <Link to="/admin/live-quiz" className="px-4 py-2 bg-gray-100 rounded-xl text-sm font-bold text-gray-700">
-            ⬅️ Kembali
+            Kembali
           </Link>
         </div>
       }
@@ -186,13 +186,13 @@ export default function AdminLiveQuizCreate() {
 
           <div className="bg-white rounded-2xl border p-6 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
-              <h3 className="font-extrabold text-lg">🎨 Pilih Soal dari Bank Soal Kahoot</h3>
+              <h3 className="font-extrabold text-lg">Pilih Soal dari Bank Soal Kahoot</h3>
               <button
                 type="button"
                 onClick={() => setShowQuick(true)}
                 className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold"
               >
-                ➕ Tambah Soal Baru ke Bank Soal
+                Tambah Soal Baru ke Bank Soal
               </button>
             </div>
 
@@ -204,7 +204,7 @@ export default function AdminLiveQuizCreate() {
                   selectionMode === 'manual' ? 'border-fuchsia-600 bg-fuchsia-50' : 'border-gray-200'
                 }`}
               >
-                ✅ Pilih Manual ({selectedIds.length} Terpilih)
+                Pilih Manual ({selectedIds.length} Terpilih)
               </button>
               <button
                 type="button"
@@ -213,7 +213,7 @@ export default function AdminLiveQuizCreate() {
                   selectionMode === 'topic' ? 'border-fuchsia-600 bg-fuchsia-50' : 'border-gray-200'
                 }`}
               >
-                🏷️ Otomatis per Topik
+                Otomatis per Topik
               </button>
             </div>
 
@@ -224,7 +224,7 @@ export default function AdminLiveQuizCreate() {
                     type="text"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="🔍 Cari soal..."
+                    placeholder="Cari soal..."
                     className="flex-1 rounded-xl border-gray-300 text-sm"
                   />
                   <select
@@ -270,7 +270,7 @@ export default function AdminLiveQuizCreate() {
                 {topics.map((t) => (
                   <div key={t.name} className="p-4 border rounded-xl flex items-center justify-between">
                     <div>
-                      <div className="font-bold">🏷️ {t.name}</div>
+                      <div className="font-bold">{t.name}</div>
                       <div className="text-xs text-gray-500">Tersedia: {t.questions_count}</div>
                     </div>
                     <input
@@ -293,7 +293,7 @@ export default function AdminLiveQuizCreate() {
               disabled={submitting}
               className="px-8 py-3 rounded-xl bg-gradient-to-r from-fuchsia-600 to-indigo-600 text-white font-black shadow-lg"
             >
-              {submitting ? 'Membuat Room...' : '🚀 Luncurkan Event & Buka Layar Host'}
+              {submitting ? 'Membuat Room...' : 'Luncurkan Event & Buka Layar Host'}
             </button>
           </div>
         </form>
@@ -303,7 +303,7 @@ export default function AdminLiveQuizCreate() {
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-2xl w-full p-6 space-y-4">
             <div className="flex justify-between items-center border-b pb-2">
-              <h3 className="font-black text-lg">➕ Buat Soal Kahoot Baru (Tersimpan ke Bank Soal)</h3>
+              <h3 className="font-black text-lg">Buat Soal Kahoot Baru (Tersimpan ke Bank Soal)</h3>
               <button type="button" onClick={() => setShowQuick(false)} className="font-black text-gray-400">✕</button>
             </div>
             <form onSubmit={handleQuickSave} className="space-y-4">
@@ -355,7 +355,7 @@ export default function AdminLiveQuizCreate() {
               <div className="flex justify-end gap-2">
                 <button type="button" onClick={() => setShowQuick(false)} className="px-4 py-2 rounded-xl border text-xs font-bold">Batal</button>
                 <button type="submit" disabled={quickSaving} className="px-5 py-2 rounded-xl bg-fuchsia-600 text-white text-xs font-black">
-                  {quickSaving ? 'Menyimpan...' : '💾 Simpan & Pilih'}
+                  {quickSaving ? 'Menyimpan...' : 'Simpan & Pilih'}
                 </button>
               </div>
             </form>

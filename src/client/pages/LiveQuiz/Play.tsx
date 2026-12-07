@@ -8,7 +8,7 @@ const KAHOOT_STYLES = [
   { bg: 'bg-blue-600 hover:bg-blue-500 active:translate-y-1', border: 'border-blue-800', shape: '◆' },
   { bg: 'bg-amber-500 hover:bg-amber-400 active:translate-y-1', border: 'border-amber-700', shape: '●' },
   { bg: 'bg-emerald-600 hover:bg-emerald-500 active:translate-y-1', border: 'border-emerald-800', shape: '■' },
-  { bg: 'bg-purple-600 hover:bg-purple-500 active:translate-y-1', border: 'border-purple-800', shape: '★' },
+  { bg: 'bg-quiz-600 hover:bg-quiz-500 active:translate-y-1', border: 'border-quiz-800', shape: '★' },
 ];
 
 const playPlayerSound = (type: 'lock' | 'correct' | 'wrong') => {

@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { LEGAL, LEGAL_PAGES, type LegalDoc } from '../../shared/legal';
+import { MAX_ACTIVE_DEVICES } from '../../shared/accountSecurity';
 
 interface Section {
   title: string;
@@ -60,11 +61,22 @@ const TERMS: Section[] = [
     ],
   },
   {
+    title: 'Perangkat & keamanan akun',
+    body: [
+      `Satu akun dapat login di maksimal ${MAX_ACTIVE_DEVICES} perangkat sekaligus (misalnya 1 HP dan 1 laptop). Login di perangkat berikutnya otomatis mengeluarkan perangkat yang paling lama dipakai.`,
+      'Satu ujian hanya bisa dikerjakan di satu perangkat pada satu waktu. Ujian dapat dipindahkan ke perangkat lain (misalnya saat baterai HP habis); perangkat sebelumnya langsung terkunci, dan setiap perpindahan dicatat oleh sistem.',
+      'Hanya satu try out yang bisa berjalan pada satu waktu. Selesaikan try out yang sedang berjalan sebelum memulai paket lain.',
+      'Untuk menjaga keamanan akun, kami mencatat riwayat login dan perpindahan perangkat (waktu, jenis perangkat dan browser, alamat IP, serta perkiraan kota) selama 12 bulan.',
+      'Akun yang terindikasi dipakai bersama, dipinjamkan, atau diperjualbelikan dapat dibekukan, termasuk akun yang meminjamkan. Sebelum atau sesudah pembekuan, Anda dapat menyampaikan penjelasan melalui kontak layanan pelanggan kami. Bila pelanggaran terbukti, akun dapat ditutup tanpa pengembalian dana.',
+    ],
+  },
+  {
     title: 'Paket berbayar & kode voucher',
     body: [
       'Paket berbayar diaktifkan dengan kode voucher yang dibeli melalui saluran penjualan resmi kami (misalnya marketplace). Satu kode hanya bisa diaktifkan satu kali dan langsung terikat ke akun yang mengaktifkannya.',
       'Isi voucher—jumlah kesempatan ujian dan masa aktif—mengikuti keterangan varian saat Anda membeli. Kesempatan dari beberapa voucher untuk paket yang sama dijumlahkan.',
       'Masa aktif dihitung sejak kode diaktifkan, kecuali voucher menyebutkan tanggal berakhir tertentu. Setelah masa aktif habis, paket tidak bisa dikerjakan lagi, tetapi riwayat nilai Anda tidak dihapus.',
+      'Satu kesempatan dihitung terpakai saat ujian dimulai. Ujian yang terputus dapat dilanjutkan dari perangkat mana pun selama waktunya belum habis. Bila waktu habis, ujian otomatis dikumpulkan dengan jawaban yang sudah tersimpan. Kesempatan yang sudah terpakai tidak dikembalikan, kecuali gangguan berasal dari sistem kami.',
       'Harga dapat berubah sewaktu-waktu, tetapi tidak memengaruhi voucher yang sudah Anda beli.',
     ],
   },
@@ -128,8 +140,9 @@ const PRIVACY: Section[] = [
         pembayaran (rekening, kartu, e-wallet) diproses oleh marketplace atau penyedia pembayaran, bukan disimpan oleh kami.
       </>,
       <>
-        <b>Data teknis:</b> cookie sesi login (berlaku 14 hari) dan alamat IP. Alamat IP hanya dipakai sementara untuk
-        membatasi percobaan login berulang, lalu terhapus otomatis.
+        <b>Data teknis:</b> cookie sesi login (berlaku 14 hari), serta riwayat login dan perpindahan perangkat: waktu,
+        jenis perangkat dan browser, alamat IP, dan perkiraan kota/negara (diperoleh dari alamat IP, bukan GPS). Riwayat
+        ini disimpan selama 12 bulan lalu terhapus otomatis.
       </>,
     ],
   },
@@ -138,6 +151,7 @@ const PRIVACY: Section[] = [
     body: [
       'Menjalankan layanan: login, menilai ujian, menampilkan analisis hasil dan peringkat, serta mengelola akses paket.',
       'Membantu Anda saat menghubungi layanan pelanggan, menjaga keamanan akun dari penyalahgunaan, dan pembukuan penjualan.',
+      'Riwayat login dan perangkat dipakai untuk membatasi jumlah perangkat, mengamankan ujian, serta menilai indikasi akun dipakai bersama. Riwayat ini hanya bisa dilihat oleh pengelola.',
     ],
   },
   {

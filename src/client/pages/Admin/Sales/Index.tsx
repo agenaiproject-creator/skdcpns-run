@@ -455,7 +455,7 @@ export default function AdminSalesIndex() {
       header={
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-extrabold text-xl text-gray-900">💰 Laporan Penjualan</h2>
+            <h2 className="font-extrabold text-xl text-gray-900">Laporan Penjualan</h2>
             <p className="text-sm text-gray-500">
               Pemasukan dari voucher yang diaktifkan pembeli dan pembayaran manual. Waktu dalam WIB.
             </p>
@@ -621,7 +621,7 @@ export default function AdminSalesIndex() {
                   disabled={report.transactions.length === 0}
                   className="px-4 py-2 rounded-xl bg-white border text-sm font-bold text-gray-700 hover:bg-gray-50 disabled:opacity-40"
                 >
-                  ⬇️ Ekspor CSV
+                  Ekspor CSV
                 </button>
               </div>
               <div className="overflow-x-auto">
@@ -662,10 +662,10 @@ export default function AdminSalesIndex() {
                             {t.variant_name || '-'}
                             {t.attempts ? ` · ${t.attempts}x` : ''}
                             {t.code && <span className="ml-1 font-mono text-gray-500">· {t.code}</span>}
-                            {t.note && <div className="text-gray-500">📝 {t.note}</div>}
+                            {t.note && <div className="text-gray-500">{t.note}</div>}
                           </td>
                           <td className="py-2.5 px-4 text-xs text-gray-700">
-                            {t.source === 'admin' ? '👤 Manual' : `🎟️ ${t.channel || 'Kode'}`}
+                            {t.source === 'admin' ? 'Manual' : `${t.channel || 'Kode'}`}
                           </td>
                           <td className="py-2.5 px-4 text-right font-bold tabular-nums text-gray-900 whitespace-nowrap">
                             {formatRupiah(t.amount)}
@@ -691,7 +691,7 @@ export default function AdminSalesIndex() {
             </div>
 
             <p className="text-xs text-gray-500">
-              💡 Penjualan dihitung saat kode voucher <strong>dimasukkan pembeli</strong>. Kode yang sudah terjual di Shopee
+              Penjualan dihitung saat kode voucher <strong>dimasukkan pembeli</strong>. Kode yang sudah terjual di Shopee
               tapi belum dimasukkan belum masuk laporan; lihat sisa stok per varian di{' '}
               <Link to="/admin/simulations" className="font-bold text-purple-700 hover:underline">
                 Paket Try Out → Akses &amp; Kode

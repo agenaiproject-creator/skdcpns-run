@@ -3,6 +3,7 @@ import type { AppHonoEnv } from '../env';
 import { requireAuth } from '../middleware/auth';
 import { formatDateId } from '../lib/json';
 import { computeParticipantProgressStats, type ExamSessionTimingRow } from '../../shared/participantStats';
+import { effectiveQuestionsCount } from '../../shared/packagePresets';
 
 const participantHomeRoutes = new Hono<AppHonoEnv>();
 participantHomeRoutes.use('/participant/*', requireAuth);
@@ -16,6 +17,7 @@ participantHomeRoutes.get('/participant/home', async (c) => {
     // Paket berbayar/teraktivasi yang dimiliki peserta dan masih aktif
     c.env.DB.prepare(
       `SELECT up.simulation_id AS id, s.title, s.badge, s.duration_minutes, up.expires_at,
+              s.draw_mode, s.question_blueprint,
               (SELECT COUNT(*) FROM simulation_questions sq WHERE sq.simulation_id = s.id) AS questions_count
        FROM user_packages up
        JOIN simulations s ON s.id = up.simulation_id
@@ -31,6 +33,8 @@ participantHomeRoutes.get('/participant/home', async (c) => {
         badge: string | null;
         duration_minutes: number;
         expires_at: string | null;
+        draw_mode: string | null;
+        question_blueprint: string | null;
         questions_count: number;
       }>(),
 
@@ -70,6 +74,7 @@ participantHomeRoutes.get('/participant/home', async (c) => {
     // 2 paket unggulan untuk kartu info/promo di kanan Home
     c.env.DB.prepare(
       `SELECT s.id, s.title, s.description, s.badge, s.price_label, s.duration_minutes, s.access_type,
+              s.draw_mode, s.question_blueprint,
               (SELECT COUNT(*) FROM simulation_questions sq WHERE sq.simulation_id = s.id) AS questions_count
        FROM simulations s
        WHERE s.is_active = 1
@@ -83,6 +88,8 @@ participantHomeRoutes.get('/participant/home', async (c) => {
       price_label: string | null;
       duration_minutes: number;
       access_type: string;
+      draw_mode: string | null;
+      question_blueprint: string | null;
       questions_count: number;
     }>(),
   ]);
@@ -92,7 +99,7 @@ participantHomeRoutes.get('/participant/home', async (c) => {
     title: p.title,
     badge: p.badge,
     duration_minutes: p.duration_minutes,
-    questions_count: p.questions_count,
+    questions_count: effectiveQuestionsCount(p.questions_count, p.draw_mode, p.question_blueprint),
     expires_at: p.expires_at ? formatDateId(p.expires_at) : null,
   }));
 
@@ -124,7 +131,7 @@ participantHomeRoutes.get('/participant/home', async (c) => {
       badge: f.badge,
       price_label: f.price_label || (f.access_type === 'free' ? 'Gratis' : 'Berbayar'),
       duration_minutes: f.duration_minutes,
-      questions_count: f.questions_count,
+      questions_count: effectiveQuestionsCount(f.questions_count, f.draw_mode, f.question_blueprint),
     })),
     ...progress,
   });

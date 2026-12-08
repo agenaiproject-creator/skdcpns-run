@@ -85,7 +85,7 @@ const attemptsLabel = (n: number | null, packageMax: number | null) =>
 function ruleLabel(rule: RuleInfo): string {
   if (rule.mode === 'days') return `${rule.days} hari sejak diaktifkan`;
   if (rule.mode === 'until') return `sampai ${rule.until_label ?? '-'}`;
-  return 'selamanya';
+  return 'tanpa batas waktu';
 }
 
 /** Jadwal tersimpan sebagai ISO (UTC); tampilkan dalam WIB, sama seperti yang dilihat peserta. */
@@ -163,7 +163,7 @@ function DurationPicker({
         aria-label="Masa aktif"
       >
         <option value="default">Ikut default paket ({defaultLabel})</option>
-        <option value="forever">Selamanya</option>
+        <option value="forever">Tanpa batas masa aktif (ikuti jadwal/kuota paket)</option>
         <option value="days">Sekian hari sejak diaktifkan</option>
         <option value="until">Sampai tanggal tertentu</option>
       </select>
@@ -300,7 +300,7 @@ export default function AdminSimulationAccess() {
       setGrantAttempts('');
       setGrantAmount('');
       return (
-        `Akses diberikan ke ${res.name}, berlaku ${res.expires_at ? `sampai ${res.expires_at}` : 'selamanya'}` +
+        `Akses diberikan ke ${res.name}${res.expires_at ? `, berlaku sampai ${res.expires_at}` : ''}` +
         (res.attempts_quota ? ` · kuota ${res.attempts_quota}x` : '') +
         (Number(grantAmount) > 0 ? ` · ${formatRupiah(Number(grantAmount))} dicatat di laporan penjualan.` : '.')
       );
@@ -791,7 +791,7 @@ export default function AdminSimulationAccess() {
                               {m.is_active && <span className="block text-gray-500">{m.days_left} hari lagi</span>}
                             </>
                           ) : (
-                            'Selamanya'
+                            'Tanpa batas waktu'
                           )}
                         </td>
                         <td className="py-3 px-4 text-center text-xs tabular-nums">

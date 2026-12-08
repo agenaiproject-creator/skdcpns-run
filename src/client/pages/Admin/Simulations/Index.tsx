@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import AuthenticatedLayout from '../../../layouts/AuthenticatedLayout';
 import { apiFetch } from '../../../lib/api';
 import type { SimulationCatalogItem } from '../../../../shared/types';
+import { getPresetLabel } from '../../../../shared/packagePresets';
 
 export default function AdminSimulationsIndex() {
   const [simulations, setSimulations] = useState<SimulationCatalogItem[]>([]);
@@ -116,16 +117,27 @@ export default function AdminSimulationsIndex() {
                           {sim.price_label || 'Gratis'}
                         </span>
                       )}
-                      {sim.token && (
-                        <span className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 font-mono font-bold text-xs">
-                          {sim.token}
-                        </span>
-                      )}
                     </div>
                   </div>
 
                   <h3 className="text-lg font-black text-gray-900">{sim.title}</h3>
                   {sim.description && <p className="text-xs text-gray-500 mt-1 line-clamp-2">{sim.description}</p>}
+                  <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                    {getPresetLabel(sim.package_preset) && (
+                      <span className="px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 text-[11px] font-bold">
+                        {getPresetLabel(sim.package_preset)}
+                      </span>
+                    )}
+                    <span
+                      className={`px-2 py-0.5 rounded-md text-[11px] font-bold ${
+                        sim.draw_mode === 'per_participant'
+                          ? 'bg-sky-50 text-sky-700'
+                          : 'bg-gray-100 text-gray-600'
+                      }`}
+                    >
+                      {sim.draw_mode === 'per_participant' ? 'Soal berbeda tiap peserta' : 'Soal seragam'}
+                    </span>
+                  </div>
 
                   <div className="grid grid-cols-4 gap-2 mt-4 bg-gray-50 p-3 rounded-xl text-center text-xs">
                     <div>

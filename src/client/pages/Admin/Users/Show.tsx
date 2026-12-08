@@ -94,7 +94,7 @@ export default function AdminUserShow() {
         method: 'POST',
         body: JSON.stringify({ email: data.user.email, duration_mode: 'default' }),
       });
-      setMessage(`Akses diberikan, berlaku ${res.expires_at ? `sampai ${res.expires_at}` : 'selamanya'}.`);
+      setMessage(`Akses diberikan${res.expires_at ? `, berlaku sampai ${res.expires_at}` : ''}.`);
       await load();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Gagal memberi akses.');
@@ -275,7 +275,7 @@ export default function AdminUserShow() {
                     {p.is_active
                       ? p.expires_at
                         ? `✓ Aktif sampai ${p.expires_at} (${p.days_left} hari lagi)`
-                        : '✓ Aktif selamanya'
+                        : '✓ Akses aktif'
                       : `Habis ${p.expires_at}`}
                   </span>
                 </li>

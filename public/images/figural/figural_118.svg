@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 808 210" width="100%" height="100%" style="background:#ffffff; font-family: ui-sans-serif, system-ui, sans-serif;">
+  <text x="30" y="32" font-size="13" font-weight="bold" fill="#475569" letter-spacing="0.8">KETIDAKSAMAAN GAMBAR #118 — PILIH 1 GAMBAR YANG BERBEDA:</text>
+  <g transform="translate(30, 50)">
+    <g transform="translate(0, 0)">
+      <rect x="0" y="0" width="136" height="136" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+      <text x="12" y="24" font-size="14" font-weight="bold" fill="#2563eb">A</text>
+      <g transform="translate(68, 74)">
+<circle r="36" fill="none" stroke="#1e293b" stroke-width="2.5"/><circle r="24" fill="none" stroke="#1e293b" stroke-width="2.5"/><circle r="12" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+      </g>
+    </g>
+    <g transform="translate(152, 0)">
+      <rect x="0" y="0" width="136" height="136" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+      <text x="12" y="24" font-size="14" font-weight="bold" fill="#2563eb">B</text>
+      <g transform="translate(68, 74)">
+<rect x="-34" y="-34" width="68" height="68" fill="none" stroke="#1e293b" stroke-width="2.5"/><rect x="-18" y="-18" width="36" height="36" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+      </g>
+    </g>
+    <g transform="translate(304, 0)">
+      <rect x="0" y="0" width="136" height="136" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+      <text x="12" y="24" font-size="14" font-weight="bold" fill="#2563eb">C</text>
+      <g transform="translate(68, 74)">
+<rect x="-34" y="-34" width="68" height="68" fill="none" stroke="#1e293b" stroke-width="2.5"/><rect x="-22" y="-22" width="44" height="44" fill="none" stroke="#1e293b" stroke-width="2.5"/><rect x="-10" y="-10" width="20" height="20" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+      </g>
+    </g>
+    <g transform="translate(456, 0)">
+      <rect x="0" y="0" width="136" height="136" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+      <text x="12" y="24" font-size="14" font-weight="bold" fill="#2563eb">D</text>
+      <g transform="translate(68, 74)">
+<polygon points="0.0,-40.0 34.6,20.0 -34.6,20.0" fill="none" stroke="#1e293b" stroke-width="2.5"/><polygon points="0.0,-26.0 22.5,13.0 -22.5,13.0" fill="none" stroke="#1e293b" stroke-width="2.5"/><polygon points="0.0,-12.0 10.4,6.0 -10.4,6.0" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+      </g>
+    </g>
+    <g transform="translate(608, 0)">
+      <rect x="0" y="0" width="136" height="136" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+      <text x="12" y="24" font-size="14" font-weight="bold" fill="#2563eb">E</text>
+      <g transform="translate(68, 74)">
+<polygon points="0.0,-36.0 31.2,-18.0 31.2,18.0 0.0,36.0 -31.2,18.0 -31.2,-18.0" fill="none" stroke="#1e293b" stroke-width="2.5"/><polygon points="0.0,-24.0 20.8,-12.0 20.8,12.0 0.0,24.0 -20.8,12.0 -20.8,-12.0" fill="none" stroke="#1e293b" stroke-width="2.5"/><polygon points="0.0,-12.0 10.4,-6.0 10.4,6.0 0.0,12.0 -10.4,6.0 -10.4,-6.0" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+      </g>
+    </g>
+  </g>
+</svg>

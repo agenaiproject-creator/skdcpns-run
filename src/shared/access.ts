@@ -114,7 +114,7 @@ export function resolveAccessStatus(
 export function describeDurationRule(rule: DurationRule, formatDate: (iso: string) => string): string {
   if (rule.mode === 'days') return `${rule.days} hari sejak diaktifkan`;
   if (rule.mode === 'until' && rule.until) return `sampai ${formatDate(rule.until)}`;
-  return 'selamanya';
+  return 'tanpa batas waktu';
 }
 
 // ---------- Kode aktivasi ----------

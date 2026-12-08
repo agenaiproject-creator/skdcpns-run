@@ -343,7 +343,7 @@ export default function ExamRunner({
             </div>
           </div>
 
-          <div className="grid grid-cols-5 sm:grid-cols-8 lg:grid-cols-5 gap-2 max-h-[420px] overflow-y-auto pr-1">
+          <div className="grid grid-cols-5 sm:grid-cols-8 lg:grid-cols-5 gap-2 max-h-[420px] overflow-y-auto p-1.5 pr-2">
             {answers.map((a, idx) => {
               const hasAns = a.selected_answers && a.selected_answers.length > 0;
               const isCurrent = idx === currentIndex;

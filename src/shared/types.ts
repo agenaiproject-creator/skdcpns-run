@@ -92,6 +92,8 @@ export interface SimulationCatalogItem {
   is_active?: boolean;
   is_open: boolean;
   randomize_questions?: boolean;
+  package_preset?: 'skd_full' | 'twk_only' | 'tiu_only' | 'tkp_only' | 'custom' | null;
+  draw_mode?: 'per_participant' | 'fixed';
   questions_count: number;
   participants_count?: number;
   /** Akses paket: 'free' | 'paid'. */

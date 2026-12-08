@@ -2,6 +2,12 @@ import { Hono } from 'hono';
 import type { AppHonoEnv } from '../env';
 import { formatDateId } from '../lib/json';
 import { displayBadge, displayPriceLabel, type VoucherOption } from '../../shared/event';
+import {
+  effectiveQuestionsCount,
+  normalizeDrawMode,
+  parseQuestionBlueprint,
+  totalBlueprintQuestions,
+} from '../../shared/packagePresets';
 
 const publicTryoutsRoutes = new Hono<AppHonoEnv>();
 
@@ -19,10 +25,11 @@ function isPackageOpen(sim: {
 
 // Katalog publik Paket Try Out untuk Landing Page (tanpa membocorkan token!)
 publicTryoutsRoutes.get('/public/tryouts', async (c) => {
-  const [pkgsRes, breakdownRes, qCountRow, pCountRow, variantsRes] = await Promise.all([
+  const [pkgsRes, breakdownRes, allCatsRes, qCountRow, pCountRow, variantsRes] = await Promise.all([
     c.env.DB.prepare(
       `SELECT s.id, s.title, s.description, s.badge, s.price_label, s.access_type, s.duration_minutes,
               s.passing_score, s.start_time, s.end_time, s.is_active, s.show_on_landing, s.display_order,
+              s.package_preset, s.draw_mode, s.question_blueprint,
               CASE WHEN s.token IS NOT NULL AND TRIM(s.token) != '' THEN 1 ELSE 0 END AS has_token,
               (SELECT COUNT(*) FROM simulation_questions sq WHERE sq.simulation_id = s.id) AS questions_count,
               (SELECT COUNT(DISTINCT es.user_id) FROM exam_sessions es WHERE es.simulation_id = s.id) AS participants_count
@@ -43,6 +50,9 @@ publicTryoutsRoutes.get('/public/tryouts', async (c) => {
       is_active: number;
       show_on_landing: number;
       display_order: number;
+      package_preset: string | null;
+      draw_mode: string | null;
+      question_blueprint: string | null;
       has_token: number;
       questions_count: number;
       participants_count: number;
@@ -61,6 +71,7 @@ publicTryoutsRoutes.get('/public/tryouts', async (c) => {
       category_name: string;
       cnt: number;
     }>(),
+    c.env.DB.prepare('SELECT id, name FROM categories ORDER BY id ASC').all<{ id: number; name: string }>(),
     c.env.DB.prepare('SELECT COUNT(*) AS cnt FROM questions').first<{ cnt: number }>(),
     c.env.DB.prepare('SELECT COUNT(*) AS cnt FROM users WHERE role = ?').bind('user').first<{ cnt: number }>(),
     c.env.DB.prepare('SELECT simulation_id, name, attempts, price FROM voucher_variants WHERE is_active = 1').all<{
@@ -79,6 +90,7 @@ publicTryoutsRoutes.get('/public/tryouts', async (c) => {
     variantsBySim.set(v.simulation_id, list);
   }
 
+  const catNameById = new Map((allCatsRes.results || []).map((cat) => [Number(cat.id), cat.name]));
   const breakdownMap = new Map<number, { name: string; count: number }[]>();
   for (const row of breakdownRes.results || []) {
     const list = breakdownMap.get(row.simulation_id) || [];
@@ -86,7 +98,15 @@ publicTryoutsRoutes.get('/public/tryouts', async (c) => {
     breakdownMap.set(row.simulation_id, list);
   }
 
-  const packages = (pkgsRes.results || []).map((s) => ({
+  const packages = (pkgsRes.results || []).map((s) => {
+    const bp = parseQuestionBlueprint(s.question_blueprint);
+    const dynamicBreakdown =
+      normalizeDrawMode(s.draw_mode) === 'per_participant' && totalBlueprintQuestions(bp) > 0
+        ? Object.entries(bp)
+            .sort(([a], [b]) => Number(a) - Number(b))
+            .map(([catId, cnt]) => ({ name: catNameById.get(Number(catId)) || `Kategori ${catId}`, count: cnt }))
+        : breakdownMap.get(s.id) || [];
+    return {
     id: s.id,
     title: s.title,
     description: s.description,
@@ -95,15 +115,16 @@ publicTryoutsRoutes.get('/public/tryouts', async (c) => {
     show_on_landing: Boolean(s.show_on_landing),
     display_order: s.display_order,
     duration_minutes: s.duration_minutes,
-    has_token: Boolean(s.has_token),
+    has_token: false,
     passing_score: s.passing_score,
     start_time: s.start_time ? formatDateId(s.start_time) : null,
     end_time: s.end_time ? formatDateId(s.end_time) : null,
     is_open: isPackageOpen(s),
-    questions_count: s.questions_count,
+    questions_count: effectiveQuestionsCount(s.questions_count, s.draw_mode, s.question_blueprint),
     participants_count: s.participants_count,
-    categories_summary: breakdownMap.get(s.id) || [],
-  }));
+    categories_summary: dynamicBreakdown,
+  };
+  });
 
   return c.json({
     packages,

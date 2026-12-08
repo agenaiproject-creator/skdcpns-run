@@ -22,9 +22,6 @@ export default function SimulationIndex() {
   const [simulations, setSimulations] = useState<SimulationCatalogItem[]>([]);
   const [history, setHistory] = useState<SimHistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [tokenModalSim, setTokenModalSim] = useState<SimulationCatalogItem | null>(null);
-  const [tokenInput, setTokenInput] = useState('');
-  const [tokenError, setTokenError] = useState('');
   const [starting, setStarting] = useState(false);
   const [confirmSim, setConfirmSim] = useState<SimulationCatalogItem | null>(null);
   const [startError, setStartError] = useState<{ message: string; activeSessionId: number | null } | null>(null);
@@ -90,7 +87,8 @@ export default function SimulationIndex() {
       });
       setRedeemOpen(false);
       setNotice(
-        `Paket "${res.simulation_title}" aktif ${res.expires_at ? `sampai ${res.expires_at}` : 'selamanya'}` +
+        `Paket "${res.simulation_title}" berhasil diaktifkan` +
+          (res.expires_at ? ` sampai ${res.expires_at}` : '') +
           (res.attempts_added ? ` · +${res.attempts_added} kesempatan (total ${res.attempts_quota}x)` : '') +
           '. Selamat berlatih!'
       );
@@ -108,20 +106,18 @@ export default function SimulationIndex() {
   const needsMoreAttempts = (sim: SimulationCatalogItem) =>
     !sim.active_session_id && sim.access_type === 'paid' && sim.attempts_left === 0;
 
-  const startSimulation = async (sim: SimulationCatalogItem, token = '') => {
+  const startSimulation = async (sim: SimulationCatalogItem) => {
     setStarting(true);
-    setTokenError('');
     setStartError(null);
     try {
       const res = await apiFetch<{ session_id: number }>(`/api/simulations/start/${sim.id}`, {
         method: 'POST',
-        body: JSON.stringify({ token }),
+        body: JSON.stringify({}),
       });
       navigate(`/simulasi/${res.session_id}`);
     } catch (err) {
       const message = err instanceof ApiError ? err.message : 'Gagal memulai simulasi.';
       const activeId = err instanceof ApiError ? Number(err.data.active_session_id) || null : null;
-      setTokenError(message);
       setStartError({ message, activeSessionId: activeId });
       setStarting(false);
     }
@@ -140,14 +136,8 @@ export default function SimulationIndex() {
       navigate(`/simulasi/${sim.active_session_id}`);
       return;
     }
-    if (sim.has_token) {
-      setTokenInput('');
-      setTokenError('');
-      setTokenModalSim(sim);
-    } else {
-      setStartError(null);
-      setConfirmSim(sim);
-    }
+    setStartError(null);
+    setConfirmSim(sim);
   };
 
   return (
@@ -204,11 +194,6 @@ export default function SimulationIndex() {
                     </div>
                     <div className="flex items-center gap-1.5">
                       <AccessBadge sim={sim} />
-                      {sim.has_token && (
-                        <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
-                          🔑 Wajib Token
-                        </span>
-                      )}
                     </div>
                   </div>
 
@@ -416,53 +401,6 @@ export default function SimulationIndex() {
         </div>
       )}
 
-      {/* Modal Input Token */}
-      {tokenModalSim && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
-            <h3 className="text-lg font-black text-gray-900">🔑 Masukkan Token Ujian</h3>
-            <p className="text-sm text-gray-600">
-              Simulasi <strong>{tokenModalSim.title}</strong> membutuhkan kode token dari pengawas/admin.
-            </p>
-            <input
-              type="text"
-              value={tokenInput}
-              onChange={(e) => setTokenInput(e.target.value.toUpperCase())}
-              placeholder="Contoh: SKD2026"
-              className="w-full text-center font-mono font-black text-xl tracking-widest rounded-xl border-gray-300 uppercase"
-            />
-            <p className="text-xs text-gray-500">{quotaText(tokenModalSim)}</p>
-            {tokenError && <p className="text-xs font-bold text-rose-600">⚠️ {tokenError}</p>}
-            {startError?.activeSessionId && (
-              <button
-                type="button"
-                onClick={() => navigate(`/simulasi/${startError.activeSessionId}`)}
-                className="text-xs font-semibold text-blue-700 underline"
-              >
-                Buka ujian yang sedang berjalan
-              </button>
-            )}
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setTokenModalSim(null)}
-                className="px-4 py-2 rounded-xl border border-gray-300 text-sm font-bold"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                disabled={starting}
-                onClick={() => startSimulation(tokenModalSim, tokenInput)}
-                className="px-5 py-2 rounded-xl bg-purple-600 text-white text-sm font-black"
-              >
-                {starting ? 'Memvalidasi...' : 'Mulai Ujian →'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Modal Kode Aktivasi */}
       {redeemOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
@@ -597,12 +535,14 @@ function AccessBadge({ sim }: { sim: SimulationCatalogItem }) {
   const base = 'px-2.5 py-1 rounded-full text-xs font-extrabold';
   switch (sim.access_status) {
     case 'active':
+      if (!sim.active_session_id && sim.attempts_left === 0) {
+        return <span className={`${base} bg-amber-100 text-amber-800`}>Kuota habis</span>;
+      }
       return (
         <span className={`${base} bg-emerald-100 text-emerald-800`} title={sim.access_expires_at ?? undefined}>
-          ✓ Aktif
-          {sim.access_days_left === null || sim.access_days_left === undefined
-            ? ' · selamanya'
-            : ` · ${sim.access_days_left} hari lagi`}
+          {sim.access_days_left !== null && sim.access_days_left !== undefined
+            ? `✓ Aktif · ${sim.access_days_left} hari lagi`
+            : '✓ Akses Aktif'}
         </span>
       );
     case 'expired':

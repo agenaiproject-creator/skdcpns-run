@@ -8,7 +8,7 @@ import { orderOptionsForSession } from '../../shared/optionOrder';
 import { buildRanking, buildSessionAnalysis } from '../../shared/analysis';
 import type { QuestionOption } from '../../shared/types';
 import { formatDateId, formatDurationMinutes, safeJsonParse, shuffleArray } from '../lib/json';
-import { checkRateLimit, constantTimeEqual, resetRateLimit, sanitizeSelectedAnswers } from '../lib/security';
+import { sanitizeSelectedAnswers } from '../lib/security';
 import { daysRemaining, resolveAccessStatus, type AccessType } from '../../shared/access';
 import { getUserPackage, getUserPackages } from '../lib/access';
 import {
@@ -22,6 +22,14 @@ import {
 } from '../../shared/event';
 import { detectSkdSubtest, type SkdSubtest } from '../../shared/skd';
 import { SKD_SUBTEST_ORDER, maxPointsForQuestion, passingGradeFor } from '../../shared/analysis';
+import {
+  effectiveQuestionsCount,
+  normalizeDrawMode,
+  parseQuestionBlueprint,
+  totalBlueprintQuestions,
+  type PackagePresetValue,
+} from '../../shared/packagePresets';
+import { drawQuestionIdsFromBlueprint, loadUserSeenQuestionIds } from '../lib/questionDraw';
 
 const simulationRoutes = new Hono<AppHonoEnv>();
 simulationRoutes.use('*', requireAuth);
@@ -104,6 +112,9 @@ simulationRoutes.get('/simulations', async (c) => {
     start_time: string | null;
     end_time: string | null;
     is_active: number;
+    package_preset: string | null;
+    draw_mode: string | null;
+    question_blueprint: string | null;
     questions_count: number;
     access_type: AccessType;
     purchase_url: string | null;
@@ -172,12 +183,14 @@ simulationRoutes.get('/simulations', async (c) => {
       badge: displayBadge(sim.access_type, sim.badge),
       price_label: displayPriceLabel(sim.access_type, variantsBySim.get(sim.id) ?? [], sim.price_label),
       duration_minutes: sim.duration_minutes,
-      has_token: Boolean(sim.token),
+      has_token: false,
       passing_score: sim.passing_score,
       start_time: sim.start_time ? formatDateId(sim.start_time) : null,
       end_time: sim.end_time ? formatDateId(sim.end_time) : null,
       is_open: isSimulationOpen(sim),
-      questions_count: sim.questions_count,
+      package_preset: (sim.package_preset as PackagePresetValue | null) ?? null,
+      draw_mode: normalizeDrawMode(sim.draw_mode),
+      questions_count: effectiveQuestionsCount(sim.questions_count, sim.draw_mode, sim.question_blueprint),
       access_type: sim.access_type,
       access_status: accessStatus,
       access_expires_at: ownedRow.exists && ownedRow.expiresAt ? formatDateId(ownedRow.expiresAt) : null,
@@ -237,11 +250,10 @@ simulationRoutes.get('/simulations', async (c) => {
   });
 });
 
-// Mulai ujian simulasi (dengan validasi token & jadwal)
+// Mulai ujian simulasi (dengan validasi akses kode aktivasi, kuota kesempatan, & jadwal)
 simulationRoutes.post('/simulations/start/:simulationId', async (c) => {
   const user = c.get('user');
   const simulationId = Number(c.req.param('simulationId'));
-  const body = await c.req.json<{ token?: string }>().catch(() => ({ token: '' }));
 
   const sim = await c.env.DB.prepare('SELECT * FROM simulations WHERE id = ?')
     .bind(simulationId)
@@ -252,6 +264,9 @@ simulationRoutes.post('/simulations/start/:simulationId', async (c) => {
       token: string | null;
       is_active: number;
       randomize_questions: number;
+      package_preset: string | null;
+      draw_mode: string | null;
+      question_blueprint: string | null;
       start_time: string | null;
       end_time: string | null;
       access_type: AccessType;
@@ -341,36 +356,31 @@ simulationRoutes.post('/simulations/start/:simulationId', async (c) => {
     }
   }
 
-  if (sim.token) {
-    const tokenRlKey = `sim_token:${user.id}:${sim.id}`;
-    const rl = await checkRateLimit(c.env.DB, tokenRlKey, 10, 600);
-    if (!rl.allowed) {
-      c.header('Retry-After', String(rl.retryAfterSeconds));
-      return c.json({ error: 'Terlalu banyak percobaan token ujian. Coba lagi beberapa menit lagi.' }, 429);
-    }
+  let qIds: number[] = [];
+  const drawMode = normalizeDrawMode(sim.draw_mode);
+  const blueprint = parseQuestionBlueprint(sim.question_blueprint);
 
-    const submitted = (body.token || '').trim().toUpperCase();
-    if (!submitted) {
-      return c.json({ error: 'Token ujian wajib diisi untuk memulai simulasi ini.' }, 422);
+  if (drawMode === 'per_participant' && totalBlueprintQuestions(blueprint) > 0) {
+    const seenIds = await loadUserSeenQuestionIds(c.env.DB, user.id);
+    qIds = await drawQuestionIdsFromBlueprint(c.env.DB, blueprint, {
+      seenIds,
+      shuffleWithinSubtest: true,
+    });
+  } else {
+    const sqRes = await c.env.DB.prepare(
+      'SELECT question_id FROM simulation_questions WHERE simulation_id = ? ORDER BY sort_order ASC'
+    )
+      .bind(sim.id)
+      .all<{ question_id: number }>();
+
+    qIds = (sqRes.results || []).map((r) => r.question_id);
+    if (sim.randomize_questions && qIds.length > 0) {
+      qIds = shuffleArray(qIds);
     }
-    if (!constantTimeEqual(submitted, sim.token.toUpperCase())) {
-      return c.json({ error: 'Token ujian tidak valid. Pastikan token yang Anda masukkan benar.' }, 422);
-    }
-    await resetRateLimit(c.env.DB, tokenRlKey);
   }
 
-  const sqRes = await c.env.DB.prepare(
-    'SELECT question_id FROM simulation_questions WHERE simulation_id = ? ORDER BY sort_order ASC'
-  )
-    .bind(sim.id)
-    .all<{ question_id: number }>();
-
-  let qIds = (sqRes.results || []).map((r) => r.question_id);
   if (qIds.length === 0) {
     return c.json({ error: 'Ujian simulasi ini belum memiliki soal.' }, 422);
-  }
-  if (sim.randomize_questions) {
-    qIds = shuffleArray(qIds);
   }
 
   // INSERT bersyarat: kuota dicek ulang dalam satu pernyataan agar dua klik bersamaan tidak membuat 2 sesi.
@@ -865,10 +875,18 @@ simulationRoutes.get('/simulations/paket/:simulationId/ranking', async (c) => {
   const simulationId = Number(c.req.param('simulationId'));
 
   const sim = await c.env.DB.prepare(
-    'SELECT id, title, passing_score, start_time, end_time FROM simulations WHERE id = ?'
+    'SELECT id, title, passing_score, start_time, end_time, draw_mode, question_blueprint FROM simulations WHERE id = ?'
   )
     .bind(simulationId)
-    .first<{ id: number; title: string; passing_score: number; start_time: string | null; end_time: string | null }>();
+    .first<{
+      id: number;
+      title: string;
+      passing_score: number;
+      start_time: string | null;
+      end_time: string | null;
+      draw_mode: string | null;
+      question_blueprint: string | null;
+    }>();
   if (!sim) return c.json({ error: 'Paket tidak ditemukan.' }, 404);
 
   const sessionsRes = await c.env.DB.prepare(
@@ -905,21 +923,38 @@ simulationRoutes.get('/simulations/paket/:simulationId/ranking', async (c) => {
   const mine = ranked.find((r) => r.userId === user.id) ?? null;
   const shown = mine && !top.includes(mine) ? [...top, mine] : top;
 
-  // Skor maksimal & ambang batas per subtes untuk paket ini (semua peserta mendapat soal yang sama)
-  const qRes = await c.env.DB.prepare(
-    `SELECT q.options, q.points, cat.name AS category_name
-     FROM simulation_questions sq
-     JOIN questions q ON q.id = sq.question_id
-     LEFT JOIN categories cat ON cat.id = q.category_id
-     WHERE sq.simulation_id = ?`
-  )
-    .bind(sim.id)
-    .all<{ options: string; points: number; category_name: string | null }>();
+  // Skor maksimal & ambang batas per subtes untuk paket ini
   const maxBySubtest = new Map<SkdSubtest, number>();
-  for (const q of qRes.results || []) {
-    const st = detectSkdSubtest(q.category_name);
-    const max = maxPointsForQuestion(safeJsonParse<QuestionOption[]>(q.options, []), q.points);
-    maxBySubtest.set(st, (maxBySubtest.get(st) ?? 0) + max);
+  const rankBlueprint = parseQuestionBlueprint(sim.question_blueprint);
+  if (normalizeDrawMode(sim.draw_mode) === 'per_participant' && totalBlueprintQuestions(rankBlueprint) > 0) {
+    const catIds = Object.keys(rankBlueprint).map(Number);
+    const catsRes = await c.env.DB.prepare(
+      `SELECT id, name FROM categories WHERE id IN (${catIds.map(() => '?').join(',')})`
+    )
+      .bind(...catIds)
+      .all<{ id: number; name: string }>();
+    for (const cat of catsRes.results || []) {
+      const cnt = rankBlueprint[Number(cat.id)] ?? 0;
+      if (cnt > 0) {
+        const st = detectSkdSubtest(cat.name);
+        maxBySubtest.set(st, (maxBySubtest.get(st) ?? 0) + cnt * 5);
+      }
+    }
+  } else {
+    const qRes = await c.env.DB.prepare(
+      `SELECT q.options, q.points, cat.name AS category_name
+       FROM simulation_questions sq
+       JOIN questions q ON q.id = sq.question_id
+       LEFT JOIN categories cat ON cat.id = q.category_id
+       WHERE sq.simulation_id = ?`
+    )
+      .bind(sim.id)
+      .all<{ options: string; points: number; category_name: string | null }>();
+    for (const q of qRes.results || []) {
+      const st = detectSkdSubtest(q.category_name);
+      const max = maxPointsForQuestion(safeJsonParse<QuestionOption[]>(q.options, []), q.points);
+      maxBySubtest.set(st, (maxBySubtest.get(st) ?? 0) + max);
+    }
   }
   const subtests = SKD_SUBTEST_ORDER.filter((st) => maxBySubtest.has(st)).map((st) => ({
     subtest: st,

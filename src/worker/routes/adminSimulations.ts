@@ -1,9 +1,20 @@
 import { Hono } from 'hono';
 import type { AppHonoEnv } from '../env';
 import { requireAdmin } from '../middleware/auth';
-import { formatDateId, formatDurationMinutes, shuffleArray } from '../lib/json';
+import { formatDateId, formatDurationMinutes } from '../lib/json';
 import { normalizeDurationRule, type AccessType, type DurationMode } from '../../shared/access';
 import { normalizeMaxAttempts } from '../../shared/event';
+import {
+  effectiveQuestionsCount,
+  isStandardPreset,
+  normalizeDrawMode,
+  parseQuestionBlueprint,
+  resolvePresetBlueprint,
+  totalBlueprintQuestions,
+  type PackagePresetValue,
+  type QuestionDrawMode,
+} from '../../shared/packagePresets';
+import { drawQuestionIdsFromBlueprint, loadCategoryStock } from '../lib/questionDraw';
 
 interface AccessSettingsInput {
   access_type?: string;
@@ -79,6 +90,9 @@ adminSimulationsRoutes.get('/admin/simulations', async (c) => {
     end_time: string | null;
     is_active: number;
     randomize_questions: number;
+    package_preset: string | null;
+    draw_mode: string | null;
+    question_blueprint: string | null;
     questions_count: number;
     participants_count: number;
     creator_name: string | null;
@@ -98,15 +112,17 @@ adminSimulationsRoutes.get('/admin/simulations', async (c) => {
       show_on_landing: Boolean(s.show_on_landing),
       display_order: s.display_order ?? 0,
       duration_minutes: s.duration_minutes,
-      token: s.token,
-      has_token: Boolean(s.token),
+      token: null,
+      has_token: false,
       passing_score: s.passing_score,
       start_time: s.start_time ? formatDateId(s.start_time) : null,
       end_time: s.end_time ? formatDateId(s.end_time) : null,
       is_active: Boolean(s.is_active),
       is_open: Boolean(s.is_active),
       randomize_questions: Boolean(s.randomize_questions),
-      questions_count: s.questions_count,
+      package_preset: (s.package_preset as PackagePresetValue | null) ?? null,
+      draw_mode: normalizeDrawMode(s.draw_mode),
+      questions_count: effectiveQuestionsCount(s.questions_count, s.draw_mode, s.question_blueprint),
       participants_count: s.participants_count,
       access_type: s.access_type,
       members_count: s.members_count,
@@ -156,7 +172,9 @@ adminSimulationsRoutes.post('/admin/simulations', async (c) => {
     end_time?: string | null;
     is_active?: boolean;
     randomize_questions?: boolean;
-    selection_mode?: 'composition' | 'manual';
+    package_preset?: string | null;
+    draw_mode?: QuestionDrawMode;
+    selection_mode?: 'preset' | 'composition' | 'manual';
     composition?: Record<string, number>;
     question_ids?: number[];
   }>();
@@ -165,24 +183,42 @@ adminSimulationsRoutes.post('/admin/simulations', async (c) => {
     return c.json({ error: 'Judul paket try out wajib diisi.' }, 422);
   }
 
+  let packagePreset: PackagePresetValue | null = null;
+  let drawMode: QuestionDrawMode = normalizeDrawMode(body.draw_mode);
+  let blueprint: Record<number, number> = {};
   let selectedIds: number[] = [];
-  if (body.selection_mode === 'composition' && body.composition) {
-    for (const [catIdStr, rawCount] of Object.entries(body.composition)) {
-      const count = Number(rawCount) || 0;
-      if (count > 0) {
-        const res = await c.env.DB.prepare('SELECT id FROM questions WHERE category_id = ?')
-          .bind(Number(catIdStr))
-          .all<{ id: number }>();
-        const picked = shuffleArray((res.results || []).map((r) => r.id)).slice(0, count);
-        selectedIds.push(...picked);
-      }
+
+  if (body.selection_mode === 'preset' || isStandardPreset(body.package_preset)) {
+    if (!isStandardPreset(body.package_preset)) {
+      return c.json({ error: 'Pilih salah satu jenis paket (Full SKD, TWK, TIU, atau TKP).' }, 422);
+    }
+    packagePreset = body.package_preset;
+    const stock = await loadCategoryStock(c.env.DB);
+    blueprint = resolvePresetBlueprint(body.package_preset, stock);
+    if (totalBlueprintQuestions(blueprint) === 0) {
+      return c.json({ error: 'Bank soal untuk preset yang dipilih masih kosong.' }, 422);
+    }
+    if (drawMode === 'fixed') {
+      selectedIds = await drawQuestionIdsFromBlueprint(c.env.DB, blueprint);
+    }
+  } else if (body.selection_mode === 'composition' && body.composition) {
+    packagePreset = 'custom';
+    blueprint = parseQuestionBlueprint(body.composition);
+    if (totalBlueprintQuestions(blueprint) === 0) {
+      return c.json({ error: 'Pilih minimal satu soal pada komposisi kategori.' }, 422);
+    }
+    if (drawMode === 'fixed') {
+      selectedIds = await drawQuestionIdsFromBlueprint(c.env.DB, blueprint);
     }
   } else if (Array.isArray(body.question_ids)) {
-    selectedIds = body.question_ids.map(Number).filter(Boolean);
+    packagePreset = 'custom';
+    drawMode = 'fixed';
+    selectedIds = Array.from(new Set(body.question_ids.map(Number).filter(Boolean)));
   }
 
-  selectedIds = Array.from(new Set(selectedIds));
-  if (selectedIds.length === 0) {
+  const effectiveCount =
+    drawMode === 'per_participant' ? totalBlueprintQuestions(blueprint) : selectedIds.length;
+  if (effectiveCount === 0) {
     return c.json({ error: 'Pilih minimal satu soal untuk paket try out.' }, 422);
   }
 
@@ -193,12 +229,13 @@ adminSimulationsRoutes.post('/admin/simulations', async (c) => {
   const priceLabel = body.price_label?.trim() ? body.price_label.trim().slice(0, 40) : 'Gratis';
   const showOnLanding = body.show_on_landing === false ? 0 : 1;
   const displayOrder = Number.isFinite(Number(body.display_order)) ? Number(body.display_order) : 0;
+  const blueprintJson = totalBlueprintQuestions(blueprint) > 0 ? JSON.stringify(blueprint) : null;
 
   const inserted = await c.env.DB.prepare(
     `INSERT INTO simulations (title, description, badge, price_label, show_on_landing, display_order, duration_minutes, token, passing_score, start_time, end_time, is_active, randomize_questions, created_by,
        access_type, access_duration_mode, access_duration_days, access_until, purchase_url,
-       max_attempts, review_after_end)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`
+       max_attempts, review_after_end, package_preset, draw_mode, question_blueprint)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`
   )
     .bind(
       body.title.trim().slice(0, 160),
@@ -208,29 +245,34 @@ adminSimulationsRoutes.post('/admin/simulations', async (c) => {
       showOnLanding,
       displayOrder,
       Number(body.duration_minutes) || 90,
-      body.token?.trim() ? body.token.trim().toUpperCase().slice(0, 40) : null,
+      null,
       Number(body.passing_score) || 0,
       body.start_time || null,
       body.end_time || null,
       body.is_active === false ? 0 : 1,
       body.randomize_questions === false ? 0 : 1,
       user.id,
-      ...access.values
+      ...access.values,
+      packagePreset,
+      drawMode,
+      blueprintJson
     )
     .first<{ id: number }>();
 
   if (!inserted) return c.json({ error: 'Gagal membuat simulasi.' }, 500);
 
-  const stmts = selectedIds.map((qId, idx) =>
-    c.env.DB.prepare(
-      'INSERT OR IGNORE INTO simulation_questions (simulation_id, question_id, sort_order) VALUES (?, ?, ?)'
-    ).bind(inserted.id, qId, idx + 1)
-  );
-  for (let i = 0; i < stmts.length; i += 80) {
-    await c.env.DB.batch(stmts.slice(i, i + 80));
+  if (drawMode === 'fixed' && selectedIds.length > 0) {
+    const stmts = selectedIds.map((qId, idx) =>
+      c.env.DB.prepare(
+        'INSERT OR IGNORE INTO simulation_questions (simulation_id, question_id, sort_order) VALUES (?, ?, ?)'
+      ).bind(inserted.id, qId, idx + 1)
+    );
+    for (let i = 0; i < stmts.length; i += 80) {
+      await c.env.DB.batch(stmts.slice(i, i + 80));
+    }
   }
 
-  return c.json({ success: true, id: inserted.id, questions_count: selectedIds.length }, 201);
+  return c.json({ success: true, id: inserted.id, questions_count: effectiveCount }, 201);
 });
 
 // Detail & Leaderboard simulasi
@@ -259,6 +301,9 @@ adminSimulationsRoutes.get('/admin/simulations/:id', async (c) => {
       end_time: string | null;
       is_active: number;
       randomize_questions: number;
+      package_preset: string | null;
+      draw_mode: string | null;
+      question_blueprint: string | null;
       questions_count: number;
       creator_name: string | null;
     }>();
@@ -301,6 +346,10 @@ adminSimulationsRoutes.get('/admin/simulations/:id', async (c) => {
       end_time_raw: sim.end_time,
       is_active: Boolean(sim.is_active),
       randomize_questions: Boolean(sim.randomize_questions),
+      package_preset: (sim.package_preset as PackagePresetValue | null) ?? null,
+      draw_mode: normalizeDrawMode(sim.draw_mode),
+      question_blueprint: parseQuestionBlueprint(sim.question_blueprint),
+      questions_count: effectiveQuestionsCount(sim.questions_count, sim.draw_mode, sim.question_blueprint),
       creator_name: sim.creator_name || 'Admin',
       selected_question_ids: (sqRes.results || []).map((r) => r.question_id),
     },
@@ -335,11 +384,84 @@ adminSimulationsRoutes.put('/admin/simulations/:id', async (c) => {
     end_time?: string | null;
     is_active?: boolean;
     randomize_questions?: boolean;
+    package_preset?: string | null;
+    draw_mode?: QuestionDrawMode;
+    selection_mode?: 'preset' | 'composition' | 'manual';
+    composition?: Record<string, number>;
     question_ids?: number[];
+    regenerate_fixed?: boolean;
   }>();
 
-  if (!body.title?.trim() || !Array.isArray(body.question_ids) || body.question_ids.length === 0) {
-    return c.json({ error: 'Judul dan minimal 1 soal wajib diisi.' }, 422);
+  if (!body.title?.trim()) {
+    return c.json({ error: 'Judul paket try out wajib diisi.' }, 422);
+  }
+
+  const existing = await c.env.DB.prepare(
+    `SELECT package_preset, draw_mode, question_blueprint,
+            (SELECT COUNT(*) FROM simulation_questions sq WHERE sq.simulation_id = simulations.id) AS fixed_count
+     FROM simulations WHERE id = ?`
+  )
+    .bind(id)
+    .first<{
+      package_preset: string | null;
+      draw_mode: string | null;
+      question_blueprint: string | null;
+      fixed_count: number;
+    }>();
+
+  if (!existing) return c.json({ error: 'Simulasi tidak ditemukan.' }, 404);
+
+  let packagePreset: PackagePresetValue | null = null;
+  let drawMode: QuestionDrawMode = normalizeDrawMode(body.draw_mode);
+  let blueprint: Record<number, number> = {};
+  let replaceFixedQuestions = false;
+  let newFixedIds: number[] = [];
+
+  if (body.selection_mode === 'preset' || isStandardPreset(body.package_preset)) {
+    if (!isStandardPreset(body.package_preset)) {
+      return c.json({ error: 'Pilih salah satu jenis paket (Full SKD, TWK, TIU, atau TKP).' }, 422);
+    }
+    packagePreset = body.package_preset;
+    const stock = await loadCategoryStock(c.env.DB);
+    blueprint = resolvePresetBlueprint(body.package_preset, stock);
+    if (totalBlueprintQuestions(blueprint) === 0) {
+      return c.json({ error: 'Bank soal untuk preset yang dipilih masih kosong.' }, 422);
+    }
+    if (drawMode === 'per_participant') {
+      replaceFixedQuestions = true;
+      newFixedIds = [];
+    } else {
+      const needsDraw =
+        body.regenerate_fixed === true ||
+        existing.package_preset !== packagePreset ||
+        normalizeDrawMode(existing.draw_mode) !== 'fixed' ||
+        Number(existing.fixed_count) === 0;
+      if (needsDraw) {
+        replaceFixedQuestions = true;
+        newFixedIds = await drawQuestionIdsFromBlueprint(c.env.DB, blueprint);
+      }
+    }
+  } else if (body.selection_mode === 'composition' && body.composition) {
+    packagePreset = 'custom';
+    blueprint = parseQuestionBlueprint(body.composition);
+    if (totalBlueprintQuestions(blueprint) === 0) {
+      return c.json({ error: 'Pilih minimal satu soal pada komposisi kategori.' }, 422);
+    }
+    if (drawMode === 'per_participant') {
+      replaceFixedQuestions = true;
+      newFixedIds = [];
+    } else {
+      replaceFixedQuestions = true;
+      newFixedIds = await drawQuestionIdsFromBlueprint(c.env.DB, blueprint);
+    }
+  } else {
+    if (!Array.isArray(body.question_ids) || body.question_ids.length === 0) {
+      return c.json({ error: 'Judul dan minimal 1 soal wajib diisi.' }, 422);
+    }
+    packagePreset = 'custom';
+    drawMode = 'fixed';
+    replaceFixedQuestions = true;
+    newFixedIds = Array.from(new Set(body.question_ids.map(Number).filter(Boolean)));
   }
 
   const access = parseAccessSettings(body);
@@ -349,12 +471,13 @@ adminSimulationsRoutes.put('/admin/simulations/:id', async (c) => {
   const priceLabel = body.price_label?.trim() ? body.price_label.trim().slice(0, 40) : 'Gratis';
   const showOnLanding = body.show_on_landing === false ? 0 : 1;
   const displayOrder = Number.isFinite(Number(body.display_order)) ? Number(body.display_order) : 0;
+  const blueprintJson = totalBlueprintQuestions(blueprint) > 0 ? JSON.stringify(blueprint) : null;
 
   await c.env.DB.prepare(
     `UPDATE simulations
      SET title = ?, description = ?, badge = ?, price_label = ?, show_on_landing = ?, display_order = ?, duration_minutes = ?, token = ?, passing_score = ?, start_time = ?, end_time = ?, is_active = ?, randomize_questions = ?,
          access_type = ?, access_duration_mode = ?, access_duration_days = ?, access_until = ?, purchase_url = ?,
-         max_attempts = ?, review_after_end = ?,
+         max_attempts = ?, review_after_end = ?, package_preset = ?, draw_mode = ?, question_blueprint = ?,
          updated_at = datetime('now')
      WHERE id = ?`
   )
@@ -366,28 +489,34 @@ adminSimulationsRoutes.put('/admin/simulations/:id', async (c) => {
       showOnLanding,
       displayOrder,
       Number(body.duration_minutes) || 90,
-      body.token?.trim() ? body.token.trim().toUpperCase().slice(0, 40) : null,
+      null,
       Number(body.passing_score) || 0,
       body.start_time || null,
       body.end_time || null,
       body.is_active === false ? 0 : 1,
       body.randomize_questions === false ? 0 : 1,
       ...access.values,
+      packagePreset,
+      drawMode,
+      blueprintJson,
       id
     )
     .run();
 
-  await c.env.DB.prepare('DELETE FROM simulation_questions WHERE simulation_id = ?').bind(id).run();
-  const uniqueIds = Array.from(new Set(body.question_ids.map(Number).filter(Boolean)));
-  const stmts = uniqueIds.map((qId, idx) =>
-    c.env.DB.prepare('INSERT INTO simulation_questions (simulation_id, question_id, sort_order) VALUES (?, ?, ?)').bind(
-      id,
-      qId,
-      idx + 1
-    )
-  );
-  for (let i = 0; i < stmts.length; i += 80) {
-    await c.env.DB.batch(stmts.slice(i, i + 80));
+  if (replaceFixedQuestions) {
+    await c.env.DB.prepare('DELETE FROM simulation_questions WHERE simulation_id = ?').bind(id).run();
+    if (newFixedIds.length > 0) {
+      const stmts = newFixedIds.map((qId, idx) =>
+        c.env.DB.prepare('INSERT INTO simulation_questions (simulation_id, question_id, sort_order) VALUES (?, ?, ?)').bind(
+          id,
+          qId,
+          idx + 1
+        )
+      );
+      for (let i = 0; i < stmts.length; i += 80) {
+        await c.env.DB.batch(stmts.slice(i, i + 80));
+      }
+    }
   }
 
   return c.json({ success: true });

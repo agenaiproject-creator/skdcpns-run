@@ -1,6 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { apiFetch } from '../lib/api';
+import { LIVE_QUIZ_ENABLED } from '../../shared/features';
+import { LEGAL } from '../../shared/legal';
+
+interface ParticipantSidebarSummary {
+  counts: { owned_packages: number; available_packages: number; purchase_history: number };
+  my_packages: { id: number; title: string }[];
+}
 
 interface Props {
   header?: React.ReactNode;
@@ -27,6 +35,9 @@ const ICONS: Record<string, string> = {
   expand: 'M5.25 4.5l7.5 7.5-7.5 7.5m6-15l7.5 7.5-7.5 7.5',
   key: 'M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z',
   chevron: 'M19.5 8.25l-7.5 7.5-7.5-7.5',
+  folder: 'M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z',
+  store: 'M13.5 21v-7.5a.75.75 0 01.75-.75h3a.75.75 0 01.75.75V21m-4.5 0H2.36m11.14 0H18m0 0h3.64m-1.39 0V9.349m-16.5 11.65V9.35m0 0a3.001 3.001 0 003.75-.615A2.993 2.993 0 009.75 9.75c.896 0 1.7-.393 2.25-1.016a2.993 2.993 0 002.25 1.016c.896 0 1.7-.393 2.25-1.016a3.001 3.001 0 003.75.614m-16.5 0a3.004 3.004 0 01-.621-4.72L4.318 3.44A1.5 1.5 0 015.378 3h13.243a1.5 1.5 0 011.06.44l1.19 1.189a3 3 0 01-.621 4.72m-13.5 8.65h3.75a.75.75 0 00.75-.75V13.5a.75.75 0 00-.75-.75H6.75a.75.75 0 00-.75.75v3.75c0 .415.336.75.75.75z',
+  help: 'M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 01.865-.501 48.172 48.172 0 003.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z',
 };
 
 function Icon({ name, className = 'w-5 h-5' }: { name: keyof typeof ICONS; className?: string }) {
@@ -54,18 +65,25 @@ const ADMIN_NAV: { title: string; items: NavItem[] }[] = [
       { to: '/admin/penjualan', label: 'Penjualan', icon: 'chart' },
     ],
   },
-  {
-    title: 'Live Quiz',
-    items: [
-      { to: '/admin/live-quiz', label: 'Event Live Quiz', icon: 'bolt' },
-      { to: '/admin/live-quiz-questions', label: 'Bank Soal Live Quiz', icon: 'list' },
-    ],
-  },
+  ...(LIVE_QUIZ_ENABLED
+    ? [
+        {
+          title: 'Live Quiz',
+          items: [
+            { to: '/admin/live-quiz', label: 'Event Live Quiz', icon: 'bolt' as const },
+            { to: '/admin/live-quiz-questions', label: 'Bank Soal Live Quiz', icon: 'list' as const },
+          ],
+        },
+      ]
+    : []),
 ];
 
 const USER_NAV: NavItem[] = [
-  { to: '/simulasi', label: 'Try Out', icon: 'target' },
-  { to: '/live-quiz', label: 'Live Quiz', icon: 'bolt' },
+  { to: '/home', label: 'Home', icon: 'home' },
+  { to: '/resources', label: 'Resources', icon: 'folder' },
+  { to: '/simulasi', label: 'Paket Pembelian', icon: 'store' },
+  { to: '/bantuan', label: 'Bantuan', icon: 'help' },
+  ...(LIVE_QUIZ_ENABLED ? [{ to: '/live-quiz', label: 'Live Quiz', icon: 'bolt' as const }] : []),
 ];
 
 function Brand() {
@@ -121,6 +139,20 @@ export default function AuthenticatedLayout({ header, children }: Props) {
     location.pathname === prefix || location.pathname.startsWith(`${prefix}/`);
 
   const isAdmin = user?.role === 'admin';
+  const [participantSummary, setParticipantSummary] = useState<ParticipantSidebarSummary | null>(null);
+
+  useEffect(() => {
+    if (!user || isAdmin) return;
+    let alive = true;
+    apiFetch<ParticipantSidebarSummary>('/api/participant/home')
+      .then((res) => {
+        if (alive) setParticipantSummary(res);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [user, isAdmin, location.pathname]);
 
   const handleLogout = async () => {
     const target = isAdmin ? '/kendali-7m9q2x' : '/login';
@@ -292,111 +324,211 @@ export default function AuthenticatedLayout({ header, children }: Props) {
     );
   }
 
-  /* ------------------------------ Peserta ------------------------------ */
-  const topLink = (item: NavItem) => {
+  /* ------------------------------ Peserta (Sidebar + Topbar) ------------------------------ */
+  const userSideLink = (item: NavItem, mini: boolean) => {
     const active = isActive(item.to);
+    const badgeCount =
+      item.to === '/simulasi' ? participantSummary?.counts.available_packages : undefined;
     return (
       <Link
         key={item.to}
         to={item.to}
-        className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition ${
-          active ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+        title={mini ? item.label : undefined}
+        aria-label={mini ? item.label : undefined}
+        aria-current={active ? 'page' : undefined}
+        className={`group flex items-center rounded-xl py-2.5 text-sm font-medium transition ${
+          mini ? 'justify-center px-2' : 'gap-3 px-3.5'
+        } ${
+          active
+            ? 'bg-blue-600 text-white shadow-sm'
+            : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
         }`}
       >
-        <Icon name={item.icon} className="w-4 h-4" />
-        {item.label}
+        <Icon
+          name={item.icon}
+          className={`w-5 h-5 shrink-0 ${
+            active ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'
+          }`}
+        />
+        {!mini && <span className="truncate flex-1">{item.label}</span>}
+        {!mini && typeof badgeCount === 'number' && badgeCount > 0 && (
+          <span
+            className={`px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums ${
+              active ? 'bg-white/20 text-white' : 'bg-blue-600 text-white'
+            }`}
+          >
+            {badgeCount}
+          </span>
+        )}
       </Link>
     );
   };
 
+  const userSidebar = (mini: boolean) => (
+    <div className="flex h-full flex-col bg-white border-r border-slate-200">
+      <div className={`h-16 flex items-center border-b border-slate-100 ${mini ? 'justify-center' : 'px-5'}`}>
+        <Link to="/home" className="flex items-center gap-2.5" title={LEGAL.siteName}>
+          <span className="w-8 h-8 shrink-0 rounded-lg bg-blue-600 text-white flex items-center justify-center text-sm font-bold">
+            S
+          </span>
+          {!mini && <span className="font-semibold text-slate-900 tracking-tight">{LEGAL.siteName}</span>}
+        </Link>
+      </div>
+
+      <nav className={`flex-1 overflow-y-auto py-5 space-y-6 ${mini ? 'px-2' : 'px-3'}`}>
+        <div>
+          {!mini && (
+            <div className="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Home
+            </div>
+          )}
+          <div className="space-y-1">{USER_NAV.map((item) => userSideLink(item, mini))}</div>
+        </div>
+
+        <div>
+          {mini ? (
+            <div className="mx-2 mb-3 border-t border-slate-100" />
+          ) : (
+            <div className="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Paket Saya
+            </div>
+          )}
+          {!mini && (
+            <div className="space-y-1">
+              {participantSummary && participantSummary.my_packages.length > 0 ? (
+                participantSummary.my_packages.map((pkg) => (
+                  <Link
+                    key={pkg.id}
+                    to="/simulasi"
+                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-slate-600 hover:bg-blue-50 hover:text-blue-700 transition"
+                  >
+                    <Icon name="package" className="w-4 h-4 shrink-0 text-blue-500" />
+                    <span className="truncate">{pkg.title}</span>
+                  </Link>
+                ))
+              ) : (
+                <div className="px-3 py-2 text-xs text-slate-400">
+                  Belum ada paket aktif.{' '}
+                  <Link to="/simulasi" className="font-semibold text-blue-600 hover:underline">
+                    Lihat paket
+                  </Link>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </nav>
+
+      <div className={`border-t border-slate-100 p-3 ${mini ? 'px-2' : ''}`}>
+        <button
+          type="button"
+          onClick={handleLogout}
+          title={mini ? 'Keluar' : undefined}
+          aria-label="Keluar"
+          className={`w-full flex items-center rounded-lg py-2 text-sm font-medium text-slate-600 hover:bg-rose-50 hover:text-rose-700 transition ${
+            mini ? 'justify-center px-2' : 'gap-3 px-3'
+          }`}
+        >
+          <Icon name="logout" className="w-5 h-5 shrink-0 text-slate-400" />
+          {!mini && 'Keluar'}
+        </button>
+      </div>
+    </div>
+  );
+
+  const userDesktopWidth = collapsed ? 'lg:w-[72px]' : 'lg:w-64';
+  const userContentPad = collapsed ? 'lg:pl-[72px]' : 'lg:pl-64';
+
   return (
     <div className="min-h-screen bg-slate-50">
-      <nav className="bg-white border-b border-slate-200 sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between h-16">
-            <div className="flex items-center gap-8">
+      <aside
+        className={`hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:block transition-[width] duration-200 ${userDesktopWidth}`}
+      >
+        {userSidebar(collapsed)}
+      </aside>
+
+      {mobileOpen && (
+        <div className="lg:hidden fixed inset-0 z-40">
+          <div className="absolute inset-0 bg-slate-900/30" onClick={() => setMobileOpen(false)} />
+          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85%] shadow-xl">{userSidebar(false)}</aside>
+        </div>
+      )}
+
+      <div className={`transition-[padding] duration-200 ${userContentPad}`}>
+        <div className="sticky top-0 z-20 h-16 bg-white/90 backdrop-blur border-b border-slate-200 flex items-center justify-between px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              className="lg:hidden -ml-1 p-2 rounded-lg text-slate-500 hover:bg-slate-100"
+              aria-label="Buka menu"
+            >
+              <Icon name="menu" />
+            </button>
+            <button
+              type="button"
+              onClick={toggleCollapsed}
+              className="hidden lg:inline-flex -ml-2 p-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+              title={collapsed ? 'Lebarkan menu' : 'Kecilkan menu'}
+              aria-label={collapsed ? 'Lebarkan menu' : 'Kecilkan menu'}
+            >
+              <Icon name={collapsed ? 'expand' : 'collapse'} />
+            </button>
+            <div className="lg:hidden">
               <Brand />
-              <div className="hidden sm:flex items-center gap-1">{USER_NAV.map(topLink)}</div>
             </div>
+          </div>
 
-            <div className="hidden sm:flex sm:items-center">
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setDropdownOpen((o) => !o)}
-                  className="inline-flex items-center gap-2 px-2 py-1.5 text-sm font-medium rounded-lg text-slate-700 hover:bg-slate-50 transition"
-                >
-                  <Avatar name={user?.name} url={user?.avatar_url} size="w-7 h-7" />
-                  <span>{user?.name}</span>
-                  <Icon name="chevron" className="w-4 h-4 text-slate-400" />
-                </button>
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setDropdownOpen((o) => !o)}
+              className="inline-flex items-center gap-2.5 px-2 py-1.5 text-sm font-medium rounded-lg text-slate-700 hover:bg-slate-50 transition"
+              aria-haspopup="menu"
+              aria-expanded={dropdownOpen}
+            >
+              <Avatar name={user?.name} url={user?.avatar_url} size="w-8 h-8" />
+              <span className="hidden sm:inline">{user?.name}</span>
+              <Icon name="chevron" className="w-4 h-4 text-slate-400" />
+            </button>
 
-                {dropdownOpen && (
-                  <div
-                    onMouseLeave={() => setDropdownOpen(false)}
-                    className="absolute right-0 mt-2 w-48 rounded-xl shadow-lg bg-white ring-1 ring-slate-200 py-1 z-50"
-                  >
-                    <Link to="/profile" className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">
-                      <Icon name="user" className="w-4 h-4 text-slate-400" /> Profil Saya
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={handleLogout}
-                      className="w-full flex items-center gap-2 text-left px-4 py-2 text-sm text-rose-600 hover:bg-rose-50"
-                    >
-                      <Icon name="logout" className="w-4 h-4" /> Keluar
-                    </button>
+            {dropdownOpen && (
+              <>
+                <div className="fixed inset-0 z-40" onClick={() => setDropdownOpen(false)} />
+                <div role="menu" className="absolute right-0 mt-2 w-56 rounded-xl shadow-lg bg-white ring-1 ring-slate-200 py-1 z-50">
+                  <div className="px-4 py-2.5 border-b border-slate-100">
+                    <div className="text-sm font-medium text-slate-900 truncate">{user?.name}</div>
+                    <div className="text-xs text-slate-500 truncate">{user?.email}</div>
                   </div>
-                )}
-              </div>
-            </div>
-
-            <div className="-mr-2 flex items-center sm:hidden">
-              <button
-                type="button"
-                onClick={() => setMobileOpen((o) => !o)}
-                className="p-2 rounded-lg text-slate-500 hover:bg-slate-100"
-                aria-label="Menu"
-              >
-                <Icon name={mobileOpen ? 'close' : 'menu'} />
-              </button>
-            </div>
+                  <Link
+                    to="/profile"
+                    role="menuitem"
+                    className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                  >
+                    <Icon name="user" className="w-4 h-4 text-slate-400" /> Profil Saya
+                  </Link>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={handleLogout}
+                    className="w-full flex items-center gap-2.5 text-left px-4 py-2 text-sm text-rose-600 hover:bg-rose-50"
+                  >
+                    <Icon name="logout" className="w-4 h-4" /> Keluar
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
 
-        {mobileOpen && (
-          <div className="sm:hidden border-t border-slate-100 bg-white px-4 pb-3 pt-2 space-y-1">
-            {USER_NAV.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium ${
-                  isActive(item.to) ? 'bg-blue-50 text-blue-700' : 'text-slate-600'
-                }`}
-              >
-                <Icon name={item.icon} className="w-5 h-5" />
-                {item.label}
-              </Link>
-            ))}
-            <div className="border-t border-slate-100 pt-2 mt-2 flex items-center justify-between px-3">
-              <Link to="/profile" className="text-sm font-medium text-slate-700">
-                {user?.name}
-              </Link>
-              <button type="button" onClick={handleLogout} className="text-sm font-medium text-rose-600">
-                Keluar
-              </button>
-            </div>
-          </div>
+        {header && (
+          <header className="page-header bg-white border-b border-slate-200">
+            <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">{header}</div>
+          </header>
         )}
-      </nav>
 
-      {header && (
-        <header className="page-header bg-white border-b border-slate-200">
-          <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">{header}</div>
-        </header>
-      )}
-
-      <main>{children}</main>
+        <main>{children}</main>
+      </div>
     </div>
   );
 }

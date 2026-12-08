@@ -1,16 +1,19 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiFetch, ApiError } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import AuthShell, { AuthAlert, AuthButton, AuthField, PasswordField } from '../../components/AuthShell';
+import TurnstileWidget, { type TurnstileWidgetHandle } from '../../components/TurnstileWidget';
 import type { UserProfile } from '../../../shared/types';
 
 export default function AdminLogin() {
-  const { user, setUser } = useAuth();
+  const { user, setUser, turnstileSiteKey } = useAuth();
   const navigate = useNavigate();
+  const turnstileRef = useRef<TurnstileWidgetHandle>(null);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -27,13 +30,15 @@ export default function AdminLogin() {
     try {
       const res = await apiFetch<{ user: UserProfile }>('/api/auth/kendali-7m9q2x', {
         method: 'POST',
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, 'cf-turnstile-response': turnstileToken }),
       });
       setUser(res.user);
       navigate('/admin/dashboard', { replace: true });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Login admin gagal.');
     } finally {
+      turnstileRef.current?.reset();
+      setTurnstileToken('');
       setLoading(false);
     }
   };
@@ -63,7 +68,10 @@ export default function AdminLogin() {
           autoComplete="current-password"
           required
         />
-        <AuthButton loading={loading}>{loading ? 'Memverifikasi…' : 'Masuk'}</AuthButton>
+        <TurnstileWidget ref={turnstileRef} sitekey={turnstileSiteKey} action="admin_login" onToken={setTurnstileToken} />
+        <AuthButton loading={loading} disabled={Boolean(turnstileSiteKey) && !turnstileToken}>
+          {loading ? 'Memverifikasi…' : 'Masuk'}
+        </AuthButton>
       </form>
     </AuthShell>
   );

@@ -40,6 +40,8 @@
 		}
 	],
 	"vars": {
-		"APP_NAME": "SKD CPNS & Live Quiz"
+		"APP_NAME": "SKD CPNS & Live Quiz",
+		"TURNSTILE_SITE_KEY": "0x4AAAAAAGlbZF5nA7U4AuKP",
+		"TURNSTILE_HOSTNAMES": "skdcpns-ts.skdcpns-ts.workers.dev"
 	}
 }

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import AuthenticatedLayout from '../../layouts/AuthenticatedLayout';
 import { apiFetch } from '../../lib/api';
 import { formatRupiah } from '../../../shared/event';
+import { LIVE_QUIZ_ENABLED } from '../../../shared/features';
 
 interface UsersStats {
   stats: { total: number; new_7d: number; new_30d: number; active_30d: number; with_package: number };
@@ -17,7 +18,9 @@ const SHORTCUTS = [
   { to: '/admin/questions/import', title: 'Impor Soal', desc: 'Tambah banyak soal sekaligus dari Excel.' },
   { to: '/admin/peserta', title: 'Peserta', desc: 'Data peserta, riwayat ujian, dan reset password.' },
   { to: '/admin/penjualan', title: 'Laporan Penjualan', desc: 'Pemasukan, transaksi, dan ekspor CSV.' },
-  { to: '/admin/live-quiz', title: 'Event Live Quiz', desc: 'Buka room kuis real-time dengan PIN.' },
+  ...(LIVE_QUIZ_ENABLED
+    ? [{ to: '/admin/live-quiz', title: 'Event Live Quiz', desc: 'Buka room kuis real-time dengan PIN.' }]
+    : []),
 ];
 
 function StatCard({ label, value, hint }: { label: string; value: string; hint?: string }) {

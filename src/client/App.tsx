@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { LIVE_QUIZ_ENABLED } from '../shared/features';
 
 import Welcome from './pages/Welcome';
 import Login from './pages/Auth/Login';
@@ -8,6 +9,9 @@ import AdminLogin from './pages/Auth/AdminLogin';
 import Register from './pages/Auth/Register';
 import LegalPage from './pages/Legal';
 import ProfileEdit from './pages/Profile/Edit';
+import ParticipantHome from './pages/Participant/Home';
+import ParticipantResources from './pages/Participant/Resources';
+import ParticipantHelp from './pages/Participant/Help';
 
 import PracticeIndex from './pages/Practice/Index';
 import PracticeShow from './pages/Practice/Show';
@@ -49,7 +53,7 @@ function AdminRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   if (loading) return <div className="min-h-screen flex items-center justify-center font-bold text-gray-500">Memuat...</div>;
   if (!user) return <Navigate to="/" replace />;
-  if (user.role !== 'admin') return <Navigate to="/simulasi" replace />;
+  if (user.role !== 'admin') return <Navigate to="/home" replace />;
   return <>{children}</>;
 }
 
@@ -57,7 +61,7 @@ function DashboardRedirect() {
   const { user, loading } = useAuth();
   if (loading) return null;
   if (!user) return <Navigate to="/login" replace />;
-  return <Navigate to={user.role === 'admin' ? '/admin/dashboard' : '/simulasi'} replace />;
+  return <Navigate to={user.role === 'admin' ? '/admin/dashboard' : '/home'} replace />;
 }
 
 export default function App() {
@@ -75,6 +79,9 @@ export default function App() {
           <Route path="/dashboard" element={<DashboardRedirect />} />
 
           {/* Route Peserta */}
+          <Route path="/home" element={<ProtectedRoute><ParticipantHome /></ProtectedRoute>} />
+          <Route path="/resources" element={<ProtectedRoute><ParticipantResources /></ProtectedRoute>} />
+          <Route path="/bantuan" element={<ProtectedRoute><ParticipantHelp /></ProtectedRoute>} />
           <Route path="/profile" element={<ProtectedRoute><ProfileEdit /></ProtectedRoute>} />
           {/* Modul latihan hanya untuk admin (peserta diarahkan ke Try Out) */}
           <Route path="/latihan" element={<AdminRoute><PracticeIndex /></AdminRoute>} />
@@ -86,8 +93,14 @@ export default function App() {
           <Route path="/simulasi/:sessionId/review" element={<ProtectedRoute><SimulationReview /></ProtectedRoute>} />
           <Route path="/simulasi/paket/:simulationId/ranking" element={<ProtectedRoute><SimulationRanking /></ProtectedRoute>} />
 
-          <Route path="/live-quiz" element={<ProtectedRoute><LiveQuizIndex /></ProtectedRoute>} />
-          <Route path="/live-quiz/:roomId/play" element={<ProtectedRoute><LiveQuizPlay /></ProtectedRoute>} />
+          {LIVE_QUIZ_ENABLED ? (
+            <>
+              <Route path="/live-quiz" element={<ProtectedRoute><LiveQuizIndex /></ProtectedRoute>} />
+              <Route path="/live-quiz/:roomId/play" element={<ProtectedRoute><LiveQuizPlay /></ProtectedRoute>} />
+            </>
+          ) : (
+            <Route path="/live-quiz/*" element={<Navigate to="/simulasi" replace />} />
+          )}
 
           {/* Route Admin */}
           <Route path="/admin/dashboard" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
@@ -105,13 +118,22 @@ export default function App() {
           <Route path="/admin/peserta/:id" element={<AdminRoute><AdminUserShow /></AdminRoute>} />
           <Route path="/admin/simulations/:id/edit" element={<AdminRoute><AdminSimulationForm /></AdminRoute>} />
 
-          <Route path="/admin/live-quiz-questions" element={<AdminRoute><AdminLiveQuizQuestionsIndex /></AdminRoute>} />
-          <Route path="/admin/live-quiz-questions/create" element={<AdminRoute><AdminLiveQuizQuestionForm /></AdminRoute>} />
-          <Route path="/admin/live-quiz-questions/:id/edit" element={<AdminRoute><AdminLiveQuizQuestionForm /></AdminRoute>} />
+          {LIVE_QUIZ_ENABLED ? (
+            <>
+              <Route path="/admin/live-quiz-questions" element={<AdminRoute><AdminLiveQuizQuestionsIndex /></AdminRoute>} />
+              <Route path="/admin/live-quiz-questions/create" element={<AdminRoute><AdminLiveQuizQuestionForm /></AdminRoute>} />
+              <Route path="/admin/live-quiz-questions/:id/edit" element={<AdminRoute><AdminLiveQuizQuestionForm /></AdminRoute>} />
 
-          <Route path="/admin/live-quiz" element={<AdminRoute><AdminLiveQuizIndex /></AdminRoute>} />
-          <Route path="/admin/live-quiz/create" element={<AdminRoute><AdminLiveQuizCreate /></AdminRoute>} />
-          <Route path="/admin/live-quiz/:roomId/host" element={<AdminRoute><AdminLiveQuizHost /></AdminRoute>} />
+              <Route path="/admin/live-quiz" element={<AdminRoute><AdminLiveQuizIndex /></AdminRoute>} />
+              <Route path="/admin/live-quiz/create" element={<AdminRoute><AdminLiveQuizCreate /></AdminRoute>} />
+              <Route path="/admin/live-quiz/:roomId/host" element={<AdminRoute><AdminLiveQuizHost /></AdminRoute>} />
+            </>
+          ) : (
+            <>
+              <Route path="/admin/live-quiz/*" element={<Navigate to="/admin/dashboard" replace />} />
+              <Route path="/admin/live-quiz-questions/*" element={<Navigate to="/admin/dashboard" replace />} />
+            </>
+          )}
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

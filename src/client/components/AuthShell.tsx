@@ -85,11 +85,19 @@ export function PasswordField({ label, hint, ...input }: { label: string; hint?:
   );
 }
 
-export function AuthButton({ loading, children }: { loading?: boolean; children: ReactNode }) {
+export function AuthButton({
+  loading,
+  disabled,
+  children,
+}: {
+  loading?: boolean;
+  disabled?: boolean;
+  children: ReactNode;
+}) {
   return (
     <button
       type="submit"
-      disabled={loading}
+      disabled={loading || disabled}
       className="w-full rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-60"
     >
       {children}

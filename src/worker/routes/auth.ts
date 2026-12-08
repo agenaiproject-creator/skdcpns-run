@@ -10,6 +10,7 @@ import {
   generateRandomUrlSafe,
 } from '../lib/googleOAuth';
 import { checkRateLimit, getClientIp, isValidEmail, resetRateLimit } from '../lib/security';
+import { verifyTurnstileToken } from '../lib/turnstile';
 import { requireAuth } from '../middleware/auth';
 
 const authRoutes = new Hono<AppHonoEnv>();
@@ -24,6 +25,7 @@ authRoutes.get('/auth/me', async (c) => {
   return c.json({
     user: session.ok ? session.user : null,
     google_enabled: googleEnabled,
+    turnstile_site_key: c.env.TURNSTILE_SITE_KEY || null,
     session_notice: notice,
     session_notice_message: notice ? SESSION_NOTICE_MESSAGES[notice] : null,
   });
@@ -38,7 +40,24 @@ authRoutes.post('/auth/register', async (c) => {
     return c.json({ error: 'Terlalu banyak percobaan registrasi. Silakan coba lagi nanti.' }, 429);
   }
 
-  const body = await c.req.json<{ name?: string; email?: string; password?: string; password_confirmation?: string }>();
+  const body = await c.req.json<{
+    name?: string;
+    email?: string;
+    password?: string;
+    password_confirmation?: string;
+    'cf-turnstile-response'?: string;
+  }>();
+
+  const turnstile = await verifyTurnstileToken({
+    env: c.env,
+    token: body['cf-turnstile-response'],
+    expectedAction: 'signup',
+    remoteip: ip,
+  });
+  if (!turnstile.ok) {
+    return c.json({ error: turnstile.error }, 403);
+  }
+
   const name = (body.name || '').trim().slice(0, 100);
   const email = (body.email || '').trim().toLowerCase();
   const password = body.password || '';
@@ -87,7 +106,18 @@ async function authenticateWithRole(
     );
   }
 
-  const body = await c.req.json<{ email?: string; password?: string }>();
+  const body = await c.req.json<{ email?: string; password?: string; 'cf-turnstile-response'?: string }>();
+
+  const turnstile = await verifyTurnstileToken({
+    env: c.env,
+    token: body['cf-turnstile-response'],
+    expectedAction: requiredRole === 'admin' ? 'admin_login' : 'login',
+    remoteip: ip,
+  });
+  if (!turnstile.ok) {
+    return c.json({ error: turnstile.error }, 403);
+  }
+
   const email = (body.email || '').trim().toLowerCase();
   const password = body.password || '';
 
@@ -274,7 +304,7 @@ authRoutes.get('/auth/google/callback', async (c) => {
     }
 
     await createSession(c, user.id, 'user');
-    return c.redirect('/simulasi');
+    return c.redirect('/home');
   } catch (err) {
     console.error('Google OAuth callback error:', err);
     return c.redirect('/login?error=google_exchange_failed');

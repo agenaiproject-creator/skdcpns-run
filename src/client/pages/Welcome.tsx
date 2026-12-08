@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { LIVE_QUIZ_ENABLED } from '../../shared/features';
 import { apiFetch } from '../lib/api';
 import { LegalFooterLinks } from './Legal';
 import { LEGAL } from '../../shared/legal';
@@ -220,7 +221,7 @@ export default function Welcome() {
       .finally(() => setLoadingPackages(false));
   }, []);
 
-  const dashboardPath = user?.role === 'admin' ? '/admin/dashboard' : '/simulasi';
+  const dashboardPath = user?.role === 'admin' ? '/admin/dashboard' : '/home';
 
   return (
     <div className="min-h-screen bg-white text-slate-900 flex flex-col">
@@ -428,7 +429,7 @@ export default function Welcome() {
 
       <footer className="border-t border-slate-200">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 text-sm text-slate-500 sm:flex-row sm:px-6">
-          {user ? (
+          {LIVE_QUIZ_ENABLED && user ? (
             <Link to="/live-quiz" className="hover:text-slate-700">
               Gabung Live Quiz
             </Link>

@@ -10,6 +10,7 @@ import adminSimulationsRoutes from './routes/adminSimulations';
 import adminLiveQuizQuestionsRoutes from './routes/adminLiveQuizQuestions';
 import adminLiveQuizRoutes from './routes/adminLiveQuiz';
 import packageAccessRoutes from './routes/packageAccess';
+import participantHomeRoutes from './routes/participantHome';
 import adminPackageAccessRoutes from './routes/adminPackageAccess';
 import adminUsersRoutes from './routes/adminUsers';
 import adminSalesRoutes from './routes/adminSales';
@@ -62,6 +63,7 @@ app.route('/api', simulationRoutes);
 app.route('/api', liveQuizPlayRoutes);
 // Rute peserta harus sebelum rute admin: middleware requireAdmin milik router admin berlaku untuk rute sesudahnya.
 app.route('/api', packageAccessRoutes);
+app.route('/api', participantHomeRoutes);
 app.route('/api', adminQuestionsRoutes);
 app.route('/api', adminSimulationsRoutes);
 app.route('/api', adminLiveQuizQuestionsRoutes);

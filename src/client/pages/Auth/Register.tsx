@@ -1,17 +1,20 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { apiFetch, ApiError } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import AuthShell, { AuthAlert, AuthButton, AuthField, GoogleButton, PasswordField } from '../../components/AuthShell';
+import TurnstileWidget, { type TurnstileWidgetHandle } from '../../components/TurnstileWidget';
 import type { UserProfile } from '../../../shared/types';
 
 export default function Register() {
-  const { setUser } = useAuth();
+  const { setUser, turnstileSiteKey } = useAuth();
   const navigate = useNavigate();
+  const turnstileRef = useRef<TurnstileWidgetHandle>(null);
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -28,13 +31,16 @@ export default function Register() {
           password,
           // Konfirmasi diganti tombol "Lihat" pada kolom password.
           password_confirmation: password,
+          'cf-turnstile-response': turnstileToken,
         }),
       });
       setUser(res.user);
-      navigate('/simulasi');
+      navigate('/home');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Registrasi gagal.');
     } finally {
+      turnstileRef.current?.reset();
+      setTurnstileToken('');
       setLoading(false);
     }
   };
@@ -83,7 +89,10 @@ export default function Register() {
           minLength={6}
           required
         />
-        <AuthButton loading={loading}>{loading ? 'Mendaftarkan…' : 'Daftar'}</AuthButton>
+        <TurnstileWidget ref={turnstileRef} sitekey={turnstileSiteKey} action="signup" onToken={setTurnstileToken} />
+        <AuthButton loading={loading} disabled={Boolean(turnstileSiteKey) && !turnstileToken}>
+          {loading ? 'Mendaftarkan…' : 'Daftar'}
+        </AuthButton>
       </form>
 
       <p className="text-center text-xs leading-relaxed text-slate-500">

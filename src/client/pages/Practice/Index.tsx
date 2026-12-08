@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import AuthenticatedLayout from '../../layouts/AuthenticatedLayout';
 import { apiFetch, ApiError } from '../../lib/api';
+import { LIVE_QUIZ_ENABLED } from '../../../shared/features';
 import type { CategoryItem } from '../../../shared/types';
 
 interface PracticeIndexResponse {
@@ -72,23 +73,25 @@ export default function PracticeIndex() {
         )}
 
         {/* Banner Mode Live Quiz Interaktif (Ala Kahoot) */}
-        <div className="bg-gradient-to-r from-indigo-950 via-purple-900 to-fuchsia-900 rounded-2xl p-6 text-white shadow-lg flex flex-col md:flex-row items-center justify-between gap-4 border border-fuchsia-500/30">
-          <div className="space-y-1 text-center md:text-left">
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-fuchsia-500/30 border border-fuchsia-400/40 rounded-full text-xs font-extrabold uppercase tracking-wider text-amber-300">
-              ⚡ Mode Interaktif Real-Time WebSocket!
+        {LIVE_QUIZ_ENABLED && (
+          <div className="bg-gradient-to-r from-indigo-950 via-purple-900 to-fuchsia-900 rounded-2xl p-6 text-white shadow-lg flex flex-col md:flex-row items-center justify-between gap-4 border border-fuchsia-500/30">
+            <div className="space-y-1 text-center md:text-left">
+              <div className="inline-flex items-center gap-2 px-3 py-1 bg-fuchsia-500/30 border border-fuchsia-400/40 rounded-full text-xs font-extrabold uppercase tracking-wider text-amber-300">
+                ⚡ Mode Interaktif Real-Time WebSocket!
+              </div>
+              <h3 className="text-xl sm:text-2xl font-black">Live Quiz Cepat Tepat (Mode Kahoot)</h3>
+              <p className="text-purple-200 text-sm">
+                Punya 6 digit PIN dari Host/Pengajar? Gabung ke Lobby sekarang, raih Streak Bonus, dan menangkan Podium!
+              </p>
             </div>
-            <h3 className="text-xl sm:text-2xl font-black">Live Quiz Cepat Tepat (Mode Kahoot)</h3>
-            <p className="text-purple-200 text-sm">
-              Punya 6 digit PIN dari Host/Pengajar? Gabung ke Lobby sekarang, raih Streak Bonus, dan menangkan Podium!
-            </p>
+            <Link
+              to="/live-quiz"
+              className="px-6 py-3.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-xl shadow-lg transition transform hover:-translate-y-0.5 text-center w-full md:w-auto shrink-0"
+            >
+              🎮 Masukkan PIN Live Quiz →
+            </Link>
           </div>
-          <Link
-            to="/live-quiz"
-            className="px-6 py-3.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-xl shadow-lg transition transform hover:-translate-y-0.5 text-center w-full md:w-auto shrink-0"
-          >
-            🎮 Masukkan PIN Live Quiz →
-          </Link>
-        </div>
+        )}
 
         {/* Banner Sesi Aktif */}
         {data?.activeSession && (

@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { apiFetch, ApiError } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { clearAuthNotice, peekAuthNotice } from '../../lib/authNotice';
 import AuthShell, { AuthAlert, AuthButton, AuthField, GoogleButton, PasswordField } from '../../components/AuthShell';
+import TurnstileWidget, { type TurnstileWidgetHandle } from '../../components/TurnstileWidget';
 import type { UserProfile } from '../../../shared/types';
 
 function getOAuthErrorMessage(code: string | null): string {
@@ -30,13 +31,15 @@ function getOAuthErrorMessage(code: string | null): string {
 }
 
 export default function Login() {
-  const { user, setUser } = useAuth();
+  const { user, setUser, turnstileSiteKey } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const oauthError = searchParams.get('error');
+  const turnstileRef = useRef<TurnstileWidgetHandle>(null);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
   const [error, setError] = useState(getOAuthErrorMessage(oauthError));
   const [loading, setLoading] = useState(false);
   const [notice] = useState(peekAuthNotice);
@@ -47,7 +50,7 @@ export default function Login() {
 
   useEffect(() => {
     if (user?.role === 'user') {
-      navigate('/simulasi', { replace: true });
+      navigate('/home', { replace: true });
     }
   }, [user, navigate]);
 
@@ -58,13 +61,15 @@ export default function Login() {
     try {
       const res = await apiFetch<{ user: UserProfile }>('/api/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, 'cf-turnstile-response': turnstileToken }),
       });
       setUser(res.user);
-      navigate('/simulasi', { replace: true });
+      navigate('/home', { replace: true });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Login gagal.');
     } finally {
+      turnstileRef.current?.reset();
+      setTurnstileToken('');
       setLoading(false);
     }
   };
@@ -118,7 +123,10 @@ export default function Login() {
             </div>
           </details>
         </div>
-        <AuthButton loading={loading}>{loading ? 'Memproses…' : 'Masuk'}</AuthButton>
+        <TurnstileWidget ref={turnstileRef} sitekey={turnstileSiteKey} action="login" onToken={setTurnstileToken} />
+        <AuthButton loading={loading} disabled={Boolean(turnstileSiteKey) && !turnstileToken}>
+          {loading ? 'Memproses…' : 'Masuk'}
+        </AuthButton>
       </form>
     </AuthShell>
   );

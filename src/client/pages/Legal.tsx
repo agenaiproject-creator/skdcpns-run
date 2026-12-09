@@ -12,8 +12,8 @@ const S = LEGAL.siteName;
 const managedBy = LEGAL.operatorName ? `, dikelola oleh ${LEGAL.operatorName}` : '';
 
 function ContactLines() {
-  const wa = LEGAL.contactWhatsapp;
-  const hasDirect = LEGAL.contactEmail || wa;
+  const waList = LEGAL.contactWhatsapps;
+  const hasDirect = Boolean(LEGAL.contactEmail) || waList.length > 0;
   return (
     <ul className="list-none pl-0 space-y-1">
       {LEGAL.contactEmail && (
@@ -24,19 +24,19 @@ function ContactLines() {
           </a>
         </li>
       )}
-      {wa && (
-        <li>
-          💬 WhatsApp:{' '}
+      {waList.map((cs) => (
+        <li key={cs.number}>
+          💬 WhatsApp ({cs.name}):{' '}
           <a
-            href={`https://wa.me/${wa}`}
+            href={`https://wa.me/${cs.number}`}
             target="_blank"
             rel="noopener noreferrer"
             className="font-bold text-indigo-700 hover:underline"
           >
-            +{wa}
+            {cs.display}
           </a>
         </li>
-      )}
+      ))}
       {LEGAL.address && <li>📍 {LEGAL.address}</li>}
       <li>
         🛒 {hasDirect ? 'Atau melalui' : 'Melalui'} chat toko/marketplace tempat Anda membeli voucher.

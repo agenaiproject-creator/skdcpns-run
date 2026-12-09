@@ -5,7 +5,7 @@ import { LEGAL, LEGAL_PAGES } from '../../../shared/legal';
 const FAQS = [
   {
     q: 'Bagaimana cara mengaktifkan paket Try Out berbayar dengan kode aktivasi?',
-    a: 'Buka menu "Paket Pembelian" di sidebar kiri, klik tombol "Punya kode aktivasi?" di pojok kanan atas, lalu masukkan kode 12 karakter yang Anda terima (contoh: ABCD-EFGH-JKLM). Akses paket langsung aktif di akun Anda.',
+    a: 'Buka menu "Try Out" atau "Beli Paket" di Beranda (atau tab Try Out di menu bawah HP), klik tombol "Punya kode aktivasi?" di pojok kanan atas, lalu masukkan kode 12 karakter yang Anda terima (contoh: ABCD-EFGH-JKLM). Akses paket langsung aktif di akun Anda.',
   },
   {
     q: 'Apa bedanya Paket Gratis dan Paket Berbayar?',
@@ -17,7 +17,7 @@ const FAQS = [
   },
   {
     q: 'Bagaimana cara melihat pembahasan dan peringkat Try Out?',
-    a: 'Setelah menyelesaikan try out, Anda akan langsung diarahkan ke halaman Hasil & Pembahasan lengkap dengan rincian skor TWK, TIU, TKP. Riwayat ujian dan tombol Peringkat juga selalu tersedia di menu Paket Pembelian.',
+    a: 'Setelah menyelesaikan try out, Anda akan langsung diarahkan ke halaman Hasil & Pembahasan lengkap dengan rincian skor TWK, TIU, TKP. Riwayat ujian dan tombol Peringkat juga selalu tersedia di halaman Try Out.',
   },
   {
     q: 'Saya lupa password akun saya, bagaimana cara mengembalikannya?',
@@ -53,21 +53,22 @@ export default function ParticipantHelp() {
         <div className="bg-blue-50/70 border border-blue-100 rounded-2xl p-6 space-y-3">
           <h3 className="text-base font-bold text-slate-900">Butuh bantuan lebih lanjut?</h3>
           <p className="text-sm text-slate-600 leading-relaxed">
-            {LEGAL.contactWhatsapp || LEGAL.contactEmail
-              ? 'Tim kami siap membantu kendala aktivasi kode, akun, maupun pertanyaan teknis lainnya.'
+            {LEGAL.contactWhatsapps.length > 0 || LEGAL.contactEmail
+              ? 'Tim layanan kami siap membantu kendala aktivasi kode, akun, maupun pertanyaan teknis lainnya.'
               : 'Jika mengalami kendala aktivasi kode, akun, atau pembayaran, silakan hubungi kami melalui chat toko tempat Anda membeli paket.'}
           </p>
           <div className="flex flex-wrap gap-3 pt-1">
-            {LEGAL.contactWhatsapp && (
+            {LEGAL.contactWhatsapps.map((cs) => (
               <a
-                href={`https://wa.me/${LEGAL.contactWhatsapp}`}
+                key={cs.number}
+                href={`https://wa.me/${cs.number}?text=${encodeURIComponent(`Halo Kak ${cs.name}, saya butuh bantuan terkait ${LEGAL.siteName}.`)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition"
               >
-                Chat WhatsApp CS
+                <span>💬 Chat WA {cs.name} ({cs.display})</span>
               </a>
-            )}
+            ))}
             {LEGAL.contactEmail && (
               <a
                 href={`mailto:${LEGAL.contactEmail}`}

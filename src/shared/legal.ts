@@ -10,8 +10,13 @@ export const LEGAL = {
   operatorName: null as string | null,
   /** Email layanan pelanggan, mis. "cs@domainanda.com". */
   contactEmail: null as string | null,
-  /** Nomor WhatsApp CS format internasional tanpa "+", mis. "6281234567890". */
-  contactWhatsapp: null as string | null,
+  /** Nomor WhatsApp CS utama format internasional tanpa "+", mis. "6281234567890". */
+  contactWhatsapp: '6282246270958' as string | null,
+  /** Daftar kontak WhatsApp CS resmi yang tampil di halaman Bantuan & Legal. */
+  contactWhatsapps: [
+    { name: 'Fauzi', number: '6282246270958', display: '0822-4627-0958' },
+    { name: 'Jaka', number: '6282347028405', display: '0823-4702-8405' },
+  ] as { name: string; number: string; display: string }[],
   /** Kota/alamat usaha (opsional, biasanya diminta payment gateway). */
   address: null as string | null,
   /** Tanggal dokumen mulai berlaku. */

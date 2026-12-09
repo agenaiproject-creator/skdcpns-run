@@ -1,14 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { apiFetch } from '../lib/api';
+import { usePwaInstall } from '../lib/pwa';
 import { LIVE_QUIZ_ENABLED } from '../../shared/features';
 import { LEGAL } from '../../shared/legal';
-
-interface ParticipantSidebarSummary {
-  counts: { owned_packages: number; available_packages: number; purchase_history: number };
-  my_packages: { id: number; title: string }[];
-}
 
 interface Props {
   header?: React.ReactNode;
@@ -78,21 +73,20 @@ const ADMIN_NAV: { title: string; items: NavItem[] }[] = [
     : []),
 ];
 
-const USER_NAV: NavItem[] = [
-  { to: '/home', label: 'Home', icon: 'home' },
-  { to: '/resources', label: 'Resources', icon: 'folder' },
-  { to: '/simulasi', label: 'Paket Pembelian', icon: 'store' },
-  { to: '/bantuan', label: 'Bantuan', icon: 'help' },
-  ...(LIVE_QUIZ_ENABLED ? [{ to: '/live-quiz', label: 'Live Quiz', icon: 'bolt' as const }] : []),
+const USER_BOTTOM_NAV: NavItem[] = [
+  { to: '/home', label: 'Beranda', icon: 'home' },
+  { to: '/simulasi', label: 'Try Out', icon: 'store' },
+  { to: '/resources', label: 'Materi SKD', icon: 'folder' },
+  { to: '/profile', label: 'Profil', icon: 'user' },
 ];
 
 function Brand() {
   return (
-    <Link to="/" className="flex items-center gap-2.5">
-      <span className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center text-sm font-bold">
+    <Link to="/home" className="flex items-center gap-2.5">
+      <span className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center text-sm font-bold shadow-sm">
         S
       </span>
-      <span className="font-semibold text-slate-900 tracking-tight">SKD CBT</span>
+      <span className="font-bold text-slate-900 tracking-tight">{LEGAL.siteName}</span>
     </Link>
   );
 }
@@ -112,6 +106,8 @@ export default function AuthenticatedLayout({ header, children }: Props) {
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [showIosGuide, setShowIosGuide] = useState(false);
+  const pwa = usePwaInstall();
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     try {
       return localStorage.getItem('admin.sidebar.collapsed') === '1';
@@ -139,20 +135,6 @@ export default function AuthenticatedLayout({ header, children }: Props) {
     location.pathname === prefix || location.pathname.startsWith(`${prefix}/`);
 
   const isAdmin = user?.role === 'admin';
-  const [participantSummary, setParticipantSummary] = useState<ParticipantSidebarSummary | null>(null);
-
-  useEffect(() => {
-    if (!user || isAdmin) return;
-    let alive = true;
-    apiFetch<ParticipantSidebarSummary>('/api/participant/home')
-      .then((res) => {
-        if (alive) setParticipantSummary(res);
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [user, isAdmin, location.pathname]);
 
   const handleLogout = async () => {
     const target = isAdmin ? '/kendali-7m9q2x' : '/login';
@@ -324,211 +306,198 @@ export default function AuthenticatedLayout({ header, children }: Props) {
     );
   }
 
-  /* ------------------------------ Peserta (Sidebar + Topbar) ------------------------------ */
-  const userSideLink = (item: NavItem, mini: boolean) => {
-    const active = isActive(item.to);
-    const badgeCount =
-      item.to === '/simulasi' ? participantSummary?.counts.available_packages : undefined;
-    return (
-      <Link
-        key={item.to}
-        to={item.to}
-        title={mini ? item.label : undefined}
-        aria-label={mini ? item.label : undefined}
-        aria-current={active ? 'page' : undefined}
-        className={`group flex items-center rounded-xl py-2.5 text-sm font-medium transition ${
-          mini ? 'justify-center px-2' : 'gap-3 px-3.5'
-        } ${
-          active
-            ? 'bg-blue-600 text-white shadow-sm'
-            : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-        }`}
-      >
-        <Icon
-          name={item.icon}
-          className={`w-5 h-5 shrink-0 ${
-            active ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'
-          }`}
-        />
-        {!mini && <span className="truncate flex-1">{item.label}</span>}
-        {!mini && typeof badgeCount === 'number' && badgeCount > 0 && (
-          <span
-            className={`px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums ${
-              active ? 'bg-white/20 text-white' : 'bg-blue-600 text-white'
-            }`}
-          >
-            {badgeCount}
-          </span>
-        )}
-      </Link>
-    );
+  /* ------------------------------ Peserta (Topbar Bersih + Bottom Nav Mobile/PWA + Floating Bantuan) ------------------------------ */
+  const isExamRunnerPage = /^\/(simulasi|latihan)\/\d+$/.test(location.pathname);
+  const isHomePage = location.pathname === '/home';
+  const isHelpPage = location.pathname === '/bantuan';
+
+  const handleInstallClick = async () => {
+    const res = await pwa.triggerInstall();
+    if (res === 'ios') setShowIosGuide(true);
   };
 
-  const userSidebar = (mini: boolean) => (
-    <div className="flex h-full flex-col bg-white border-r border-slate-200">
-      <div className={`h-16 flex items-center border-b border-slate-100 ${mini ? 'justify-center' : 'px-5'}`}>
-        <Link to="/home" className="flex items-center gap-2.5" title={LEGAL.siteName}>
-          <span className="w-8 h-8 shrink-0 rounded-lg bg-blue-600 text-white flex items-center justify-center text-sm font-bold">
-            S
-          </span>
-          {!mini && <span className="font-semibold text-slate-900 tracking-tight">{LEGAL.siteName}</span>}
-        </Link>
-      </div>
+  return (
+    <div className={`min-h-screen bg-slate-50/90 ${isExamRunnerPage ? '' : 'pb-20 md:pb-0'}`}>
+      <nav className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/90">
+        <div className="max-w-6xl mx-auto h-16 px-4 sm:px-6 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Brand />
+            {!isHomePage && !isExamRunnerPage && (
+              <Link
+                to="/home"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 text-xs font-bold transition"
+              >
+                <span aria-hidden="true">←</span>
+                <span>Beranda</span>
+              </Link>
+            )}
+          </div>
 
-      <nav className={`flex-1 overflow-y-auto py-5 space-y-6 ${mini ? 'px-2' : 'px-3'}`}>
-        <div>
-          {!mini && (
-            <div className="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Home
-            </div>
-          )}
-          <div className="space-y-1">{USER_NAV.map((item) => userSideLink(item, mini))}</div>
-        </div>
+          <div className="flex items-center gap-2">
+            {pwa.showInstallAction && (
+              <button
+                type="button"
+                onClick={handleInstallClick}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/80 text-xs font-bold transition"
+                title="Install aplikasi SKD CBT ke perangkat"
+              >
+                <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth={2.2} stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                </svg>
+                <span className="hidden sm:inline">Install App</span>
+                <span className="sm:hidden">Install</span>
+              </button>
+            )}
 
-        <div>
-          {mini ? (
-            <div className="mx-2 mb-3 border-t border-slate-100" />
-          ) : (
-            <div className="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Paket Saya
-            </div>
-          )}
-          {!mini && (
-            <div className="space-y-1">
-              {participantSummary && participantSummary.my_packages.length > 0 ? (
-                participantSummary.my_packages.map((pkg) => (
-                  <Link
-                    key={pkg.id}
-                    to="/simulasi"
-                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-slate-600 hover:bg-blue-50 hover:text-blue-700 transition"
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setDropdownOpen((o) => !o)}
+                className="inline-flex items-center gap-2 px-2 py-1.5 text-sm font-medium rounded-xl text-slate-700 hover:bg-slate-50 border border-transparent hover:border-slate-200 transition"
+                aria-haspopup="menu"
+                aria-expanded={dropdownOpen}
+              >
+                <Avatar name={user?.name} url={user?.avatar_url} size="w-8 h-8" />
+                <span className="hidden sm:inline max-w-[160px] truncate font-semibold text-slate-800">
+                  {user?.name}
+                </span>
+                <Icon name="chevron" className="w-4 h-4 text-slate-400" />
+              </button>
+
+              {dropdownOpen && (
+                <>
+                  <div className="fixed inset-0 z-40" onClick={() => setDropdownOpen(false)} />
+                  <div
+                    role="menu"
+                    className="absolute right-0 mt-2 w-56 rounded-2xl shadow-lg bg-white ring-1 ring-slate-200 py-1.5 z-50"
                   >
-                    <Icon name="package" className="w-4 h-4 shrink-0 text-blue-500" />
-                    <span className="truncate">{pkg.title}</span>
-                  </Link>
-                ))
-              ) : (
-                <div className="px-3 py-2 text-xs text-slate-400">
-                  Belum ada paket aktif.{' '}
-                  <Link to="/simulasi" className="font-semibold text-blue-600 hover:underline">
-                    Lihat paket
-                  </Link>
-                </div>
+                    <div className="px-4 py-2.5 border-b border-slate-100">
+                      <div className="text-sm font-semibold text-slate-900 truncate">{user?.name}</div>
+                      <div className="text-xs text-slate-500 truncate">{user?.email}</div>
+                    </div>
+                    <Link
+                      to="/home"
+                      role="menuitem"
+                      className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                    >
+                      <Icon name="home" className="w-4 h-4 text-slate-400" /> Beranda
+                    </Link>
+                    <Link
+                      to="/profile"
+                      role="menuitem"
+                      className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                    >
+                      <Icon name="user" className="w-4 h-4 text-slate-400" /> Profil &amp; Keamanan
+                    </Link>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={handleLogout}
+                      className="w-full flex items-center gap-2.5 text-left px-4 py-2 text-sm text-rose-600 hover:bg-rose-50"
+                    >
+                      <Icon name="logout" className="w-4 h-4" /> Keluar
+                    </button>
+                  </div>
+                </>
               )}
             </div>
-          )}
+          </div>
         </div>
       </nav>
 
-      <div className={`border-t border-slate-100 p-3 ${mini ? 'px-2' : ''}`}>
-        <button
-          type="button"
-          onClick={handleLogout}
-          title={mini ? 'Keluar' : undefined}
-          aria-label="Keluar"
-          className={`w-full flex items-center rounded-lg py-2 text-sm font-medium text-slate-600 hover:bg-rose-50 hover:text-rose-700 transition ${
-            mini ? 'justify-center px-2' : 'gap-3 px-3'
-          }`}
-        >
-          <Icon name="logout" className="w-5 h-5 shrink-0 text-slate-400" />
-          {!mini && 'Keluar'}
-        </button>
-      </div>
-    </div>
-  );
-
-  const userDesktopWidth = collapsed ? 'lg:w-[72px]' : 'lg:w-64';
-  const userContentPad = collapsed ? 'lg:pl-[72px]' : 'lg:pl-64';
-
-  return (
-    <div className="min-h-screen bg-slate-50">
-      <aside
-        className={`hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:block transition-[width] duration-200 ${userDesktopWidth}`}
-      >
-        {userSidebar(collapsed)}
-      </aside>
-
-      {mobileOpen && (
-        <div className="lg:hidden fixed inset-0 z-40">
-          <div className="absolute inset-0 bg-slate-900/30" onClick={() => setMobileOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85%] shadow-xl">{userSidebar(false)}</aside>
-        </div>
+      {header && (
+        <header className="page-header bg-white border-b border-slate-200/80">
+          <div className="max-w-6xl mx-auto py-5 px-4 sm:px-6">{header}</div>
+        </header>
       )}
 
-      <div className={`transition-[padding] duration-200 ${userContentPad}`}>
-        <div className="sticky top-0 z-20 h-16 bg-white/90 backdrop-blur border-b border-slate-200 flex items-center justify-between px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setMobileOpen(true)}
-              className="lg:hidden -ml-1 p-2 rounded-lg text-slate-500 hover:bg-slate-100"
-              aria-label="Buka menu"
-            >
-              <Icon name="menu" />
-            </button>
-            <button
-              type="button"
-              onClick={toggleCollapsed}
-              className="hidden lg:inline-flex -ml-2 p-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700"
-              title={collapsed ? 'Lebarkan menu' : 'Kecilkan menu'}
-              aria-label={collapsed ? 'Lebarkan menu' : 'Kecilkan menu'}
-            >
-              <Icon name={collapsed ? 'expand' : 'collapse'} />
-            </button>
-            <div className="lg:hidden">
-              <Brand />
-            </div>
+      <main>{children}</main>
+
+      {/* Bottom Navigation Bar khusus Mobile / PWA (disembunyikan saat sedang mengerjakan ujian) */}
+      {!isExamRunnerPage && (
+        <nav
+          aria-label="Navigasi bawah"
+          className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] pb-[env(safe-area-inset-bottom)]"
+        >
+          <div className="grid grid-cols-4 h-16 max-w-md mx-auto">
+            {USER_BOTTOM_NAV.map((item) => {
+              const active = isActive(item.to);
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition ${
+                    active ? 'text-blue-600' : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  <span
+                    className={`px-3 py-1 rounded-full transition ${
+                      active ? 'bg-blue-50' : ''
+                    }`}
+                  >
+                    <Icon
+                      name={item.icon}
+                      className={`w-5 h-5 ${active ? 'text-blue-600' : 'text-slate-400'}`}
+                    />
+                  </span>
+                  <span className="truncate">{item.label}</span>
+                </Link>
+              );
+            })}
           </div>
+        </nav>
+      )}
 
-          <div className="relative">
+      {/* Ikon Chat Bantuan Mengambang di Sudut Kanan Bawah */}
+      {!isExamRunnerPage && !isHelpPage && (
+        <Link
+          to="/bantuan"
+          aria-label="Bantuan & FAQ"
+          title="Bantuan & FAQ"
+          className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-6 md:right-6 z-30 inline-flex items-center gap-2 rounded-full bg-blue-600 hover:bg-blue-700 active:scale-95 text-white p-3.5 sm:px-4 sm:py-3 shadow-lg shadow-blue-600/30 ring-4 ring-white/80 transition"
+        >
+          <Icon name="help" className="w-5 h-5 shrink-0" />
+          <span className="hidden sm:inline text-sm font-bold pr-0.5">Bantuan</span>
+        </Link>
+      )}
+
+      {/* Panduan Install PWA untuk pengguna iOS Safari */}
+      {showIosGuide && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-slate-900/45" onClick={() => setShowIosGuide(false)} />
+          <div className="relative z-10 w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl border border-slate-200 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-base text-slate-900">Pasang SKD CBT di iPhone/iPad</h3>
+              <button
+                type="button"
+                onClick={() => setShowIosGuide(false)}
+                className="p-1 rounded-lg text-slate-400 hover:bg-slate-100"
+              >
+                ✕
+              </button>
+            </div>
+            <ol className="text-sm text-slate-600 space-y-2 list-decimal pl-5">
+              <li>
+                Ketuk tombol <strong>Bagikan (Share)</strong> di bilah bawah Safari.
+              </li>
+              <li>
+                Gulir lalu pilih <strong>Tambah ke Layar Utama (Add to Home Screen)</strong>.
+              </li>
+              <li>
+                Ketuk <strong>Tambah</strong> — aplikasi SKD CBT siap dibuka layar penuh seperti aplikasi native.
+              </li>
+            </ol>
             <button
               type="button"
-              onClick={() => setDropdownOpen((o) => !o)}
-              className="inline-flex items-center gap-2.5 px-2 py-1.5 text-sm font-medium rounded-lg text-slate-700 hover:bg-slate-50 transition"
-              aria-haspopup="menu"
-              aria-expanded={dropdownOpen}
+              onClick={() => setShowIosGuide(false)}
+              className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm"
             >
-              <Avatar name={user?.name} url={user?.avatar_url} size="w-8 h-8" />
-              <span className="hidden sm:inline">{user?.name}</span>
-              <Icon name="chevron" className="w-4 h-4 text-slate-400" />
+              Mengerti
             </button>
-
-            {dropdownOpen && (
-              <>
-                <div className="fixed inset-0 z-40" onClick={() => setDropdownOpen(false)} />
-                <div role="menu" className="absolute right-0 mt-2 w-56 rounded-xl shadow-lg bg-white ring-1 ring-slate-200 py-1 z-50">
-                  <div className="px-4 py-2.5 border-b border-slate-100">
-                    <div className="text-sm font-medium text-slate-900 truncate">{user?.name}</div>
-                    <div className="text-xs text-slate-500 truncate">{user?.email}</div>
-                  </div>
-                  <Link
-                    to="/profile"
-                    role="menuitem"
-                    className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
-                  >
-                    <Icon name="user" className="w-4 h-4 text-slate-400" /> Profil Saya
-                  </Link>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={handleLogout}
-                    className="w-full flex items-center gap-2.5 text-left px-4 py-2 text-sm text-rose-600 hover:bg-rose-50"
-                  >
-                    <Icon name="logout" className="w-4 h-4" /> Keluar
-                  </button>
-                </div>
-              </>
-            )}
           </div>
         </div>
-
-        {header && (
-          <header className="page-header bg-white border-b border-slate-200">
-            <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">{header}</div>
-          </header>
-        )}
-
-        <main>{children}</main>
-      </div>
+      )}
     </div>
   );
 }

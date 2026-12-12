@@ -15,7 +15,7 @@ export const LEGAL = {
   /** Daftar kontak WhatsApp CS resmi yang tampil di halaman Bantuan & Legal. */
   contactWhatsapps: [
     { name: 'Fauzi', number: '6282246270958', display: '0822-4627-0958' },
-    { name: 'Jaka', number: '6282347028405', display: '0823-4702-8405' },
+    { name: 'Jaka', number: '6285128028787', display: '0851-2802-8787' },
   ] as { name: string; number: string; display: string }[],
   /** Kota/alamat usaha (opsional, biasanya diminta payment gateway). */
   address: null as string | null,

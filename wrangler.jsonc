@@ -3,6 +3,11 @@
 	"name": "skdcpns-ts",
 	"main": "src/worker/index.ts",
 	"compatibility_date": "2026-11-30",
+	"workers_dev": true,
+	"routes": [
+		{ "pattern": "suksesseleksi.my.id", "custom_domain": true },
+		{ "pattern": "www.suksesseleksi.my.id", "custom_domain": true }
+	],
 	"observability": {
 		"enabled": true,
 		"traces": {
@@ -42,6 +47,6 @@
 	"vars": {
 		"APP_NAME": "SKD CPNS & Live Quiz",
 		"TURNSTILE_SITE_KEY": "0x4AAAAAAGlbZF5nA7U4AuKP",
-		"TURNSTILE_HOSTNAMES": "skdcpns-ts.skdcpns-ts.workers.dev"
+		"TURNSTILE_HOSTNAMES": "suksesseleksi.my.id,www.suksesseleksi.my.id,skdcpns-ts.skdcpns-ts.workers.dev"
 	}
 }

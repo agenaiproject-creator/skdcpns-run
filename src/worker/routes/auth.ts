@@ -53,6 +53,7 @@ authRoutes.post('/auth/register', async (c) => {
     token: body['cf-turnstile-response'],
     expectedAction: 'signup',
     remoteip: ip,
+    requestHostname: new URL(c.req.url).hostname,
   });
   if (!turnstile.ok) {
     return c.json({ error: turnstile.error }, 403);
@@ -113,6 +114,7 @@ async function authenticateWithRole(
     token: body['cf-turnstile-response'],
     expectedAction: requiredRole === 'admin' ? 'admin_login' : 'login',
     remoteip: ip,
+    requestHostname: new URL(c.req.url).hostname,
   });
   if (!turnstile.ok) {
     return c.json({ error: turnstile.error }, 403);

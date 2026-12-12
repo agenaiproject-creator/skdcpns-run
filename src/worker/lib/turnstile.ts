@@ -18,9 +18,18 @@ export async function verifyTurnstileToken(params: {
   token: unknown;
   expectedAction: TurnstileAction;
   remoteip?: string;
+  /** Hostname permintaan (mis. localhost saat npm run dev). */
+  requestHostname?: string;
   fetchImpl?: typeof fetch;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
   const secret = params.env.TURNSTILE_SECRET?.trim() ?? '';
+
+  // Khusus pengembangan lokal: jika dibuka dari localhost dan belum ada Secret Key asli
+  // (kunci Turnstile selalu diawali "0x", kunci uji "1x"/"2x"/"3x"), verifikasi dilewati.
+  // Di situs online hostname-nya bukan localhost, jadi pemeriksaan tetap wajib.
+  if (isLocalHostname(params.requestHostname) && !/^[0-3]x/.test(secret)) {
+    return { ok: true };
+  }
   const expectedHostnames = new Set(
     (params.env.TURNSTILE_HOSTNAMES ?? '')
       .split(',')
@@ -68,4 +77,8 @@ export async function verifyTurnstileToken(params: {
   }
 
   return { ok: true };
+}
+
+function isLocalHostname(hostname: string | undefined): boolean {
+  return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]';
 }

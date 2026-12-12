@@ -5,7 +5,7 @@
  */
 export const LEGAL = {
   /** Nama layanan yang tampil di dokumen. */
-  siteName: 'Try Out SKD',
+  siteName: 'Sukses Seleksi',
   /** Nama pengelola / usaha (perorangan atau badan usaha), mis. "CV Contoh Jaya". */
   operatorName: null as string | null,
   /** Email layanan pelanggan, mis. "cs@domainanda.com". */

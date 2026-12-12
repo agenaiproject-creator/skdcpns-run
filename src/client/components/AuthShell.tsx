@@ -1,6 +1,7 @@
 import { useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { LEGAL } from '../../shared/legal';
+import { BrandLogo } from './Brand';
 
 /** Kerangka halaman Masuk / Daftar: latar putih, kartu berbayang di tengah. */
 export default function AuthShell({
@@ -22,9 +23,13 @@ export default function AuthShell({
         <div className="w-full max-w-[420px]">
           <div className="rounded-2xl border border-slate-200/80 bg-white px-6 py-7 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.18),0_2px_6px_rgba(15,23,42,0.04)] sm:px-8 sm:py-8">
             <div className="text-center">
-              <Link to="/" className="inline-flex items-center gap-2.5" title="Kembali ke beranda">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-sm font-bold text-white">S</span>
-                <span className="font-semibold tracking-tight text-slate-900">{brand}</span>
+              <Link to="/" className="inline-flex flex-col items-center gap-2" title="Kembali ke beranda">
+                <BrandLogo className="h-11" />
+                {brand !== LEGAL.siteName && (
+                  <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-600">
+                    {brand}
+                  </span>
+                )}
               </Link>
               <h1 className="mt-5 text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">{title}</h1>
               {subtitle && <p className="mt-1.5 text-sm text-slate-500">{subtitle}</p>}

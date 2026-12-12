@@ -1,0 +1,14 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Disallow: /kendali-7m9q2x
+Disallow: /home
+Disallow: /simulasi
+Disallow: /latihan
+Disallow: /profile
+Disallow: /bantuan
+Disallow: /resources
+Disallow: /live-quiz
+
+Sitemap: https://suksesseleksi.my.id/sitemap.xml

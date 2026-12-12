@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { usePwaInstall } from '../lib/pwa';
 import { LIVE_QUIZ_ENABLED } from '../../shared/features';
 import { LEGAL } from '../../shared/legal';
+import { BrandIcon, BrandLogo } from '../components/Brand';
 
 interface Props {
   header?: React.ReactNode;
@@ -82,11 +83,8 @@ const USER_BOTTOM_NAV: NavItem[] = [
 
 function Brand() {
   return (
-    <Link to="/home" className="flex items-center gap-2.5">
-      <span className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center text-sm font-bold shadow-sm">
-        S
-      </span>
-      <span className="font-bold text-slate-900 tracking-tight">{LEGAL.siteName}</span>
+    <Link to="/home" className="flex items-center" aria-label={`${LEGAL.siteName} — beranda`}>
+      <BrandLogo className="h-8" />
     </Link>
   );
 }
@@ -169,9 +167,7 @@ export default function AuthenticatedLayout({ header, children }: Props) {
       <div className="flex h-full flex-col bg-white border-r border-slate-200">
         <div className={`h-16 flex items-center border-b border-slate-100 ${mini ? 'justify-center' : 'px-5'}`}>
           <Link to="/admin/dashboard" className="flex items-center gap-2.5" title="Panel Admin">
-            <span className="w-8 h-8 shrink-0 rounded-lg bg-blue-600 text-white flex items-center justify-center">
-              <Icon name="key" className="w-4 h-4" />
-            </span>
+            <BrandIcon className="w-8 h-8" />
             {!mini && <span className="text-sm font-semibold tracking-[0.14em] text-slate-900">PANEL ADMIN</span>}
           </Link>
         </div>
@@ -339,7 +335,7 @@ export default function AuthenticatedLayout({ header, children }: Props) {
                 type="button"
                 onClick={handleInstallClick}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/80 text-xs font-bold transition"
-                title="Install aplikasi SKD CBT ke perangkat"
+                title={`Install aplikasi ${LEGAL.siteName} ke perangkat`}
               >
                 <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth={2.2} stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
@@ -468,7 +464,7 @@ export default function AuthenticatedLayout({ header, children }: Props) {
           <div className="fixed inset-0 bg-slate-900/45" onClick={() => setShowIosGuide(false)} />
           <div className="relative z-10 w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl border border-slate-200 space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-base text-slate-900">Pasang SKD CBT di iPhone/iPad</h3>
+              <h3 className="font-bold text-base text-slate-900">Pasang {LEGAL.siteName} di iPhone/iPad</h3>
               <button
                 type="button"
                 onClick={() => setShowIosGuide(false)}
@@ -485,7 +481,7 @@ export default function AuthenticatedLayout({ header, children }: Props) {
                 Gulir lalu pilih <strong>Tambah ke Layar Utama (Add to Home Screen)</strong>.
               </li>
               <li>
-                Ketuk <strong>Tambah</strong> — aplikasi SKD CBT siap dibuka layar penuh seperti aplikasi native.
+                Ketuk <strong>Tambah</strong> — aplikasi {LEGAL.siteName} siap dibuka layar penuh seperti aplikasi native.
               </li>
             </ol>
             <button

@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "SKD CBT — Try Out CAT SKD CPNS",
-  "short_name": "SKD CBT",
+  "name": "Sukses Seleksi — Try Out SKD CPNS",
+  "short_name": "Sukses Seleksi",
   "description": "Platform simulasi Try Out CAT SKD CPNS standar BKN (TWK, TIU, TKP) dengan pembahasan lengkap dan analisis skor.",
   "lang": "id",
   "start_url": "/home",
@@ -30,12 +30,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
-    },
-    {
-      "src": "/icons/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
     }
   ]
 }

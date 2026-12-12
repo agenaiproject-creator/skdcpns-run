@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { LEGAL } from '../../../shared/legal';
 import AuthenticatedLayout from '../../layouts/AuthenticatedLayout';
 import { useAuth } from '../../context/AuthContext';
 import { apiFetch } from '../../lib/api';
@@ -1053,15 +1054,15 @@ export default function ParticipantHome() {
 
       {/* ===================== MODAL: PANDUAN INSTALL PWA ===================== */}
       {showPwaHelp && (
-        <ModalShell title="Pasang Aplikasi SKD CBT (Mode PWA)" onClose={() => setShowPwaHelp(false)}>
+        <ModalShell title={`Pasang Aplikasi ${LEGAL.siteName} (Mode PWA)`} onClose={() => setShowPwaHelp(false)}>
           {pwa.standalone ? (
             <p className="text-sm text-emerald-700 font-semibold">
-              Anda sudah menjalankan SKD CBT dalam mode aplikasi penuh (PWA)!
+              Anda sudah menjalankan {LEGAL.siteName} dalam mode aplikasi penuh (PWA)!
             </p>
           ) : (
             <div className="space-y-3 text-sm text-slate-600 leading-relaxed">
               <p>
-                Pasang <strong>SKD CBT</strong> di layar utama HP atau komputer Anda agar bisa dibuka langsung satu ketukan tanpa address bar browser:
+                Pasang <strong>{LEGAL.siteName}</strong> di layar utama HP atau komputer Anda agar bisa dibuka langsung satu ketukan tanpa address bar browser:
               </p>
               <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-1.5">
                 <div className="font-bold text-slate-900">Android (Chrome / Edge):</div>

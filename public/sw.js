@@ -1,10 +1,10 @@
-const CACHE_VERSION = 'skd-cbt-static-v1';
+const CACHE_VERSION = 'sukses-seleksi-static-v2';
 const PRECACHE_URLS = [
   '/',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
-  '/icons/icon.svg',
+  '/favicon.ico',
 ];
 
 self.addEventListener('install', (event) => {
@@ -52,7 +52,7 @@ self.addEventListener('fetch', (event) => {
           const cached = await caches.match('/');
           if (cached) return cached;
           return new Response(
-            '<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline — SKD CBT</title><body style="font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;background:#f8fafc;color:#0f172a;padding:24px;text-align:center"><div><h1 style="font-size:20px;margin:0 0 8px">Koneksi Internet Terputus</h1><p style="font-size:14px;color:#475569;margin:0 0 16px">Sambungkan kembali internet Anda lalu muat ulang halaman untuk melanjutkan Try Out SKD.</p><button onclick="location.reload()" style="background:#2563eb;color:#fff;border:0;padding:10px 18px;border-radius:10px;font-weight:700;cursor:pointer">Muat Ulang</button></div></body></html>',
+            '<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline — Sukses Seleksi</title><body style="font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;background:#f8fafc;color:#0f172a;padding:24px;text-align:center"><div><h1 style="font-size:20px;margin:0 0 8px">Koneksi Internet Terputus</h1><p style="font-size:14px;color:#475569;margin:0 0 16px">Sambungkan kembali internet Anda lalu muat ulang halaman untuk melanjutkan Try Out SKD.</p><button onclick="location.reload()" style="background:#2563eb;color:#fff;border:0;padding:10px 18px;border-radius:10px;font-weight:700;cursor:pointer">Muat Ulang</button></div></body></html>',
             { headers: { 'Content-Type': 'text/html; charset=utf-8' } }
           );
         })

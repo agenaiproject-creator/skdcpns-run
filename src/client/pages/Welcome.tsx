@@ -5,6 +5,7 @@ import { LIVE_QUIZ_ENABLED } from '../../shared/features';
 import { apiFetch } from '../lib/api';
 import { LegalFooterLinks } from './Legal';
 import { LEGAL } from '../../shared/legal';
+import { BrandLogo } from '../components/Brand';
 import type { PublicTryoutsResponse, SimulationCatalogItem } from '../../shared/types';
 
 const BRAND = LEGAL.siteName;
@@ -228,9 +229,8 @@ export default function Welcome() {
       {/* Navigasi */}
       <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/85 backdrop-blur">
         <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <Link to="/" className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-sm font-bold text-white">S</span>
-            <span className="font-semibold tracking-tight">{BRAND}</span>
+          <Link to="/" className="flex items-center" aria-label={`${BRAND} — beranda`}>
+            <BrandLogo className="h-9 sm:h-10" />
           </Link>
           <div className="hidden md:flex items-center gap-7 text-sm text-slate-600">
             <a href="#paket" className="hover:text-slate-900">Paket</a>

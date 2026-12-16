@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { LEGAL, LEGAL_PAGES, type LegalDoc } from '../../shared/legal';
 import { MAX_ACTIVE_DEVICES } from '../../shared/accountSecurity';
+import { BrandLogo } from '../components/Brand';
 
 interface Section {
   title: string;
@@ -267,26 +268,28 @@ export default function LegalPage({ doc }: { doc: LegalDoc }) {
 
   return (
     <div className="min-h-screen bg-slate-50 text-gray-800">
-      <header className="bg-gradient-to-br from-indigo-950 via-slate-900 to-purple-950 text-white">
-        <div className="max-w-3xl mx-auto px-5 py-5 flex items-center justify-between gap-3">
-          <Link to="/" className="flex items-center gap-2 font-black tracking-tight">
-            <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-fuchsia-500 to-indigo-500 flex items-center justify-center">
-              ⚡
-            </span>
-            {S}
+      <header className="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200">
+        <div className="max-w-3xl mx-auto px-4 sm:px-5 h-16 flex items-center justify-between gap-3">
+          <Link to="/" aria-label={`${S} — Beranda`}>
+            <BrandLogo className="h-8 sm:h-9" />
           </Link>
-          <Link to="/" className="text-sm font-bold text-slate-200 hover:text-amber-300">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 text-xs font-bold transition"
+          >
             ← Beranda
           </Link>
         </div>
-        <nav aria-label="Dokumen legal" className="max-w-3xl mx-auto px-5 flex gap-1 overflow-x-auto">
+        <nav aria-label="Dokumen legal" className="max-w-3xl mx-auto px-4 sm:px-5 pb-3 flex gap-2 overflow-x-auto no-scrollbar">
           {LEGAL_PAGES.map((p) => (
             <Link
               key={p.doc}
               to={p.path}
               aria-current={p.doc === doc ? 'page' : undefined}
-              className={`whitespace-nowrap px-3.5 py-2.5 rounded-t-xl text-sm font-bold transition ${
-                p.doc === doc ? 'bg-slate-50 text-gray-900' : 'text-slate-300 hover:text-white hover:bg-white/10'
+              className={`shrink-0 whitespace-nowrap px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold border transition ${
+                p.doc === doc
+                  ? 'bg-blue-600 border-blue-600 text-white shadow-sm'
+                  : 'bg-white border-slate-200 text-slate-600 hover:border-blue-300 hover:text-blue-700'
               }`}
             >
               {p.title}
@@ -295,8 +298,8 @@ export default function LegalPage({ doc }: { doc: LegalDoc }) {
         </nav>
       </header>
 
-      <main className="max-w-3xl mx-auto px-5 py-8">
-        <article className="bg-white rounded-2xl border border-gray-200 p-6 sm:p-8 space-y-7">
+      <main className="max-w-3xl mx-auto px-4 sm:px-5 py-5 sm:py-8">
+        <article className="bg-white rounded-2xl border border-gray-200 p-5 sm:p-8 space-y-6 sm:space-y-7 text-[15px] sm:text-base">
           <div className="space-y-2">
             <h1 className="text-2xl sm:text-3xl font-black text-gray-900">{page.title}</h1>
             <p className="text-gray-600">{intro}</p>
@@ -311,7 +314,7 @@ export default function LegalPage({ doc }: { doc: LegalDoc }) {
               {s.body.length === 1 ? (
                 <p className="leading-relaxed">{s.body[0]}</p>
               ) : (
-                <ul className="list-disc pl-5 space-y-1.5 leading-relaxed marker:text-indigo-400">
+                <ul className="list-disc pl-5 space-y-1.5 leading-relaxed marker:text-blue-400">
                   {s.body.map((b, j) => (
                     <li key={j}>{b}</li>
                   ))}
@@ -320,7 +323,7 @@ export default function LegalPage({ doc }: { doc: LegalDoc }) {
             </section>
           ))}
 
-          <section className="space-y-2 rounded-xl bg-indigo-50 border border-indigo-100 p-5">
+          <section className="space-y-2 rounded-xl bg-blue-50 border border-blue-100 p-4 sm:p-5">
             <h2 className="text-lg font-extrabold text-gray-900">Hubungi kami</h2>
             <ContactLines />
           </section>

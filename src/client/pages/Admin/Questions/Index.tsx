@@ -63,7 +63,7 @@ export default function AdminQuestionsIndex() {
         </div>
       }
     >
-      <div className="py-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
+      <div className="py-5 sm:py-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
         <div className="bg-white rounded-2xl border p-4 flex flex-col sm:flex-row gap-3">
           <input
             type="text"
@@ -91,7 +91,38 @@ export default function AdminQuestionsIndex() {
         </div>
 
         <div className="bg-white rounded-2xl border overflow-hidden">
-          <div className="overflow-x-auto">
+          {/* Kartu untuk HP */}
+          <ul className="md:hidden divide-y">
+            {paged.map((q) => (
+              <li key={q.id} className="p-4 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-bold text-[11px] truncate">
+                    {detectSkdSubtest(q.category_name)} · {q.category_name}
+                  </span>
+                  <span className="font-mono text-[11px] text-gray-400 shrink-0">#{q.id}</span>
+                </div>
+                <p className="line-clamp-3 text-sm text-gray-800 font-medium">{q.question_text}</p>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap gap-1.5 text-[11px] font-bold text-gray-500">
+                    <span className="px-2 py-0.5 rounded-md bg-gray-100">
+                      {hasWeightedOptionPoints(q.options) ? 'Skala 1–5' : q.question_type === 'multiple' ? 'Multiple' : 'Single'}
+                    </span>
+                    {!hasWeightedOptionPoints(q.options) && <span className="px-2 py-0.5 rounded-md bg-gray-100">{q.points} poin</span>}
+                    {q.image_url && <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700">Gambar</span>}
+                  </div>
+                  <div className="flex gap-2 shrink-0">
+                    <Link to={`/admin/questions/${q.id}/edit`} className="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 font-bold text-xs">
+                      Edit
+                    </Link>
+                    <button type="button" onClick={() => handleDelete(q.id)} className="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 font-bold text-xs">
+                      Hapus
+                    </button>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-sm text-left">
               <thead className="bg-gray-50 border-b text-xs uppercase text-gray-500">
                 <tr>
@@ -140,7 +171,7 @@ export default function AdminQuestionsIndex() {
             </table>
           </div>
 
-          <div className="p-4 border-t flex items-center justify-between text-xs text-gray-500">
+          <div className="p-4 border-t flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-500">
             <span>Menampilkan {paged.length} dari {filtered.length} soal</span>
             <div className="flex gap-2">
               <button

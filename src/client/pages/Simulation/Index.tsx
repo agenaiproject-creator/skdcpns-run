@@ -155,7 +155,7 @@ export default function SimulationIndex() {
         </div>
       }
     >
-      <div className="py-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+      <div className="py-5 sm:py-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
         {notice && (
           <div
             role="status"
@@ -174,11 +174,11 @@ export default function SimulationIndex() {
             Belum ada paket Try Out yang aktif saat ini.
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
             {simulations.map((sim) => (
               <div
                 key={sim.id}
-                className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 flex flex-col justify-between space-y-4"
+                className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-6 flex flex-col justify-between space-y-4"
               >
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -197,7 +197,7 @@ export default function SimulationIndex() {
                     </div>
                   </div>
 
-                  <h3 className="text-xl font-black text-gray-900">{sim.title}</h3>
+                  <h3 className="text-lg sm:text-xl font-black text-gray-900">{sim.title}</h3>
                   {sim.description && <p className="text-sm text-gray-600">{sim.description}</p>}
 
                   <div className="grid grid-cols-2 gap-2 text-xs bg-gray-50 p-3 rounded-xl">
@@ -303,9 +303,38 @@ export default function SimulationIndex() {
         )}
 
         {history.length > 0 && (
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6">
             <h3 className="text-lg font-extrabold text-gray-900 mb-4">🏆 Riwayat Try Out Saya</h3>
-            <div className="overflow-x-auto">
+            {/* Tampilan kartu untuk HP */}
+            <ul className="md:hidden divide-y divide-gray-100 -mx-1">
+              {history.map((h) => (
+                <li key={h.id}>
+                  <Link to={`/simulasi/${h.id}/review`} className="flex items-center gap-3 px-1 py-3 active:bg-gray-50 rounded-xl">
+                    <div className="min-w-0 flex-1">
+                      <div className="font-bold text-gray-900 text-sm leading-snug line-clamp-2">{h.simulation_title}</div>
+                      <div className="text-[11px] text-gray-400 mt-0.5">{h.finished_at}</div>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                        <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-mono">
+                          {h.score}/{h.passing_score}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-md bg-gray-100 text-gray-600">
+                          Benar {h.correct_answers_count}/{h.total_questions}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded-md ${
+                            h.is_passed ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                          }`}
+                        >
+                          {h.is_passed ? 'Lulus' : 'Belum lulus'}
+                        </span>
+                      </div>
+                    </div>
+                    <span className="shrink-0 text-purple-600 text-xs font-bold">Bahas ›</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-sm text-left">
                 <thead>
                   <tr className="border-b text-xs uppercase text-gray-500">

@@ -83,7 +83,7 @@ export default function SimulationRanking() {
 
   return (
     <AuthenticatedLayout header={header}>
-      <div className="py-8 max-w-5xl mx-auto px-4 space-y-6">
+      <div className="py-5 sm:py-8 max-w-5xl mx-auto px-4 space-y-5 sm:space-y-6">
         <div
           className={`rounded-2xl border p-4 text-sm ${
             data.simulation.is_final ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-amber-200 bg-amber-50 text-amber-900'
@@ -124,7 +124,7 @@ export default function SimulationRanking() {
         )}
 
         <div className="bg-white rounded-2xl border border-gray-200 overflow-x-auto">
-          <div className="p-5 pb-2">
+          <div className="p-4 sm:p-5 pb-2">
             <h3 className="font-extrabold text-gray-900">Top {Math.min(top.length, 50)} peserta</h3>
             <p className="text-xs text-gray-500">
               Urutan: skor terbaik tiap peserta, lalu waktu pengerjaan tercepat. Kolom "Ujian" = berapa kali peserta
@@ -133,7 +133,45 @@ export default function SimulationRanking() {
                 ` Ambang batas: ${subtests.map((s) => `${s.subtest} ${s.passing_grade}`).join(', ')}.`}
             </p>
           </div>
-          <table className="w-full text-sm text-left">
+          {/* Daftar untuk HP */}
+          <ol className="md:hidden mt-2 border-t divide-y">
+            {rows.map((r, i) => (
+              <li key={`m-${r.rank}-${i}`} className={`flex items-center gap-3 px-4 py-3 ${r.is_me ? 'bg-purple-50' : ''}`}>
+                <span className="w-8 text-center font-black text-gray-900 tabular-nums shrink-0">
+                  {r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : r.rank}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className={`text-sm text-gray-900 truncate ${r.is_me ? 'font-black' : 'font-semibold'}`}>
+                    {!meInTop && r.is_me && i === rows.length - 1 && <span className="text-gray-400 mr-1">⋯</span>}
+                    {r.name}
+                  </div>
+                  <div className="mt-1 flex flex-wrap gap-1 text-[11px] font-bold tabular-nums">
+                    {subtests.map((st) => {
+                      const v = r.subtest_scores[st.subtest] ?? 0;
+                      return (
+                        <span
+                          key={st.subtest}
+                          className={`px-1.5 py-0.5 rounded ${v >= st.passing_grade ? 'bg-gray-100 text-gray-800' : 'bg-gray-50 text-gray-400'}`}
+                        >
+                          {st.subtest} {v}
+                        </span>
+                      );
+                    })}
+                    <span className="px-1.5 py-0.5 text-gray-500 font-semibold">
+                      {r.duration_minutes} mnt · {r.attempts}x
+                    </span>
+                  </div>
+                </div>
+                <div className="text-right shrink-0">
+                  <div className="font-black text-gray-900 tabular-nums">{r.score}</div>
+                  <div className={`text-[11px] font-bold ${r.passed_threshold ? 'text-emerald-700' : 'text-gray-400'}`}>
+                    {r.passed_threshold ? '✓ Lolos' : 'Belum'}
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <table className="hidden md:table w-full text-sm text-left">
             <thead>
               <tr className="border-y text-xs uppercase text-gray-500">
                 <th className="py-2.5 px-4 text-center">#</th>

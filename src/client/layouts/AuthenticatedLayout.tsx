@@ -292,7 +292,7 @@ export default function AuthenticatedLayout({ header, children }: Props) {
 
           {header && (
             <header className="page-header bg-white border-b border-slate-200">
-              <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">{header}</div>
+              <div className="max-w-7xl mx-auto py-4 sm:py-6 px-4 sm:px-6 lg:px-8">{header}</div>
             </header>
           )}
 
@@ -313,7 +313,7 @@ export default function AuthenticatedLayout({ header, children }: Props) {
   };
 
   return (
-    <div className={`min-h-screen bg-slate-50/90 ${isExamRunnerPage ? '' : 'pb-20 md:pb-0'}`}>
+    <div className={`min-h-screen bg-slate-50/90 ${isExamRunnerPage ? '' : 'pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-0'}`}>
       <nav className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/90">
         <div className="max-w-6xl mx-auto h-16 px-4 sm:px-6 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -403,7 +403,7 @@ export default function AuthenticatedLayout({ header, children }: Props) {
 
       {header && (
         <header className="page-header bg-white border-b border-slate-200/80">
-          <div className="max-w-6xl mx-auto py-5 px-4 sm:px-6">{header}</div>
+          <div className="max-w-6xl mx-auto py-4 sm:py-5 px-4 sm:px-6">{header}</div>
         </header>
       )}
 

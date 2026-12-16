@@ -184,13 +184,13 @@ export default function AdminUsersIndex() {
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari nama atau email"
               aria-label="Cari peserta"
-              className="flex-1 min-w-[200px] rounded-xl border-gray-300 text-sm"
+              className="w-full sm:w-auto sm:flex-1 sm:min-w-[200px] rounded-xl border-gray-300 text-sm"
             />
             <select
               value={filter}
               onChange={(e) => update({ filter: e.target.value, page: '1' })}
               aria-label="Filter peserta"
-              className="rounded-xl border-gray-300 text-sm"
+              className="flex-1 sm:flex-none rounded-xl border-gray-300 text-sm"
             >
               {FILTERS.map(([v, l]) => (
                 <option key={v} value={v}>
@@ -202,7 +202,7 @@ export default function AdminUsersIndex() {
               value={sort}
               onChange={(e) => update({ sort: e.target.value, page: '1' })}
               aria-label="Urutkan"
-              className="rounded-xl border-gray-300 text-sm"
+              className="flex-1 sm:flex-none rounded-xl border-gray-300 text-sm"
             >
               {SORTS.map(([v, l]) => (
                 <option key={v} value={v}>
@@ -222,7 +222,37 @@ export default function AdminUsersIndex() {
                 {q || filter !== 'all' ? 'Tidak ada peserta yang cocok dengan pencarian/filter ini.' : 'Belum ada peserta yang mendaftar.'}
               </p>
             ) : (
-              <table className="w-full text-sm text-left">
+              <>
+              {/* Kartu untuk HP */}
+              <ul className="md:hidden divide-y">
+                {data.users.map((u) => (
+                  <li key={u.id}>
+                    <Link to={`/admin/peserta/${u.id}`} className="flex items-start gap-3 p-4 active:bg-gray-50">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-bold text-gray-900 text-sm">{u.name}</span>
+                          {u.suspended && (
+                            <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700">Dibekukan</span>
+                          )}
+                        </div>
+                        <div className="text-xs text-gray-500 truncate">{u.email}</div>
+                        <div className="mt-1.5 flex flex-wrap gap-1.5 text-[11px] font-bold text-gray-600">
+                          <span className="px-2 py-0.5 rounded-md bg-gray-100">Daftar {u.registered_at}</span>
+                          <span className="px-2 py-0.5 rounded-md bg-gray-100">{u.exams_completed} ujian</span>
+                          {u.best_tryout_score != null && (
+                            <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700">Skor {u.best_tryout_score}</span>
+                          )}
+                          {u.active_packages > 0 && (
+                            <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800">✓ {u.active_packages} paket</span>
+                          )}
+                        </div>
+                      </div>
+                      <span className="text-purple-700 font-bold text-xs shrink-0 pt-0.5">Detail ›</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <table className="hidden md:table w-full text-sm text-left">
                 <thead>
                   <tr className="border-b text-xs uppercase text-gray-500">
                     <th className="py-2.5 px-4">Peserta</th>
@@ -278,6 +308,7 @@ export default function AdminUsersIndex() {
                   ))}
                 </tbody>
               </table>
+              </>
             )}
           </div>
 

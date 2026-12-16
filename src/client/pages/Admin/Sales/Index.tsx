@@ -631,7 +631,46 @@ export default function AdminSalesIndex() {
                     memberi akses manual dengan nominal.
                   </p>
                 ) : (
-                  <table className="w-full text-sm text-left">
+                  <>
+                  {/* Kartu untuk HP */}
+                  <ul className="md:hidden divide-y">
+                    {report.transactions.slice(0, shown).map((t) => (
+                      <li key={t.id} className="p-4 space-y-1">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="font-bold text-gray-900 text-sm truncate">{t.buyer_name || 'Akun terhapus'}</div>
+                            <div className="text-xs text-gray-500 truncate">{t.buyer_email}</div>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <div className="font-black tabular-nums text-gray-900 text-sm">{formatRupiah(t.amount)}</div>
+                            <div className="text-[11px] text-gray-500">
+                              {t.source === 'admin' ? 'Manual' : `${t.channel || 'Kode'}`}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="text-xs text-gray-700">
+                          <span className="font-semibold text-gray-900">{t.simulation_title}</span>
+                          {' · '}
+                          {t.variant_name || '-'}
+                          {t.attempts ? ` · ${t.attempts}x` : ''}
+                        </div>
+                        <div className="flex flex-wrap gap-x-2 text-[11px] text-gray-500">
+                          <span>
+                            {t.at_iso
+                              ? formatWib(
+                                  t.at_iso,
+                                  { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' },
+                                  false
+                                )
+                              : t.at}
+                          </span>
+                          {t.code && <span className="font-mono">{t.code}</span>}
+                        </div>
+                        {t.note && <div className="text-[11px] text-gray-500">{t.note}</div>}
+                      </li>
+                    ))}
+                  </ul>
+                  <table className="hidden md:table w-full text-sm text-left">
                     <thead>
                       <tr className="border-b text-xs uppercase text-gray-500">
                         <th className="py-2.5 px-4">Waktu</th>
@@ -674,6 +713,7 @@ export default function AdminSalesIndex() {
                       ))}
                     </tbody>
                   </table>
+                  </>
                 )}
               </div>
               {report.transactions.length > shown && (

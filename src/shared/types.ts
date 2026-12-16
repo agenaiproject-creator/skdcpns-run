@@ -113,7 +113,7 @@ export interface SimulationCatalogItem {
   attempts_used?: number;
   attempts_left?: number | null;
   /** Pilihan voucher yang bisa dibeli (paket berbayar). */
-  voucher_variants?: { name: string; attempts: number | null; price: number }[];
+  voucher_variants?: { id: number; name: string; attempts: number | null; price: number }[];
   /** Pembahasan masih ditahan sampai jadwal selesai. */
   review_locked?: boolean;
   /** Ringkasan admin. */

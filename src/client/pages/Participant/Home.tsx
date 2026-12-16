@@ -987,7 +987,7 @@ export default function ParticipantHome() {
                   <div className="min-w-0">
                     <div className="font-bold text-sm text-slate-900 truncate">{p.simulation_title}</div>
                     <div className="text-xs text-slate-500 mt-0.5">
-                      {p.variant_name || (p.source === 'code' ? 'Kode Aktivasi' : 'Pemberian Admin')}
+                      {p.variant_name || (p.source === 'code' ? 'Kode Aktivasi' : p.source === 'midtrans' ? 'Pembayaran Online' : 'Pemberian Admin')}
                       {p.attempts ? ` · ${p.attempts}x kesempatan` : ''} · {p.created_at}
                     </div>
                   </div>

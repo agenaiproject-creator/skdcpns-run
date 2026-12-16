@@ -13,6 +13,10 @@ export interface WorkerEnv {
   TURNSTILE_SITE_KEY?: string;
   TURNSTILE_SECRET?: string;
   TURNSTILE_HOSTNAMES?: string;
+  /** Rahasia Midtrans (wrangler secret put MIDTRANS_SERVER_KEY). Kosong = pembayaran online nonaktif. */
+  MIDTRANS_SERVER_KEY?: string;
+  /** "true" untuk Production; kosong = ditebak dari awalan key (SB-... = Sandbox). */
+  MIDTRANS_IS_PRODUCTION?: string;
 }
 
 export interface AppVariables {

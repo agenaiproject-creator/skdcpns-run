@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import AuthenticatedLayout from '../../layouts/AuthenticatedLayout';
 import { apiFetch, ApiError } from '../../lib/api';
 import type { SimulationCatalogItem } from '../../../shared/types';
-import { voucherOptionLabel } from '../../../shared/event';
+import { formatRupiah, voucherOptionLabel } from '../../../shared/event';
 import { formatWib } from '../../../shared/datetime';
 
 interface SimHistoryItem {
@@ -32,6 +32,78 @@ export default function SimulationIndex() {
   const [redeeming, setRedeeming] = useState(false);
   const [notice, setNotice] = useState('');
   const [now, setNow] = useState(() => Date.now());
+  // Pembayaran online (Midtrans)
+  const [payEnabled, setPayEnabled] = useState(false);
+  const [payFor, setPayFor] = useState<SimulationCatalogItem | null>(null);
+  const [payingVariant, setPayingVariant] = useState<number | null>(null);
+  const [payError, setPayError] = useState('');
+  const [payCheck, setPayCheck] = useState<{ tone: 'info' | 'ok' | 'warn'; text: string } | null>(null);
+
+  useEffect(() => {
+    apiFetch<{ enabled: boolean }>('/api/payments/config')
+      .then((r) => setPayEnabled(Boolean(r.enabled)))
+      .catch(() => setPayEnabled(false));
+  }, []);
+
+  // Kembali dari halaman bayar Midtrans: cek status pesanan sampai lunas (maks ~30 detik).
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const orderId = params.get('order_id') || (params.get('bayar') ? sessionStorage.getItem('last_order_id') : null);
+    if (!orderId) return;
+    window.history.replaceState(null, '', '/simulasi');
+    let cancelled = false;
+    setPayCheck({ tone: 'info', text: 'Memeriksa status pembayaran...' });
+    (async () => {
+      for (let i = 0; i < 12 && !cancelled; i++) {
+        try {
+          const r = await apiFetch<{ status: string; simulation_title: string; variant_name: string | null }>(
+            `/api/payments/orders/${encodeURIComponent(orderId)}`
+          );
+          if (r.status === 'paid') {
+            sessionStorage.removeItem('last_order_id');
+            setPayCheck({
+              tone: 'ok',
+              text: `Pembayaran berhasil! Paket "${r.simulation_title}"${r.variant_name ? ` (${r.variant_name})` : ''} sudah aktif. Selamat berlatih!`,
+            });
+            load();
+            return;
+          }
+          if (r.status === 'failed' || r.status === 'expired') {
+            setPayCheck({ tone: 'warn', text: 'Pembayaran gagal atau kedaluwarsa. Silakan coba bayar lagi.' });
+            return;
+          }
+        } catch {
+          // abaikan, coba lagi
+        }
+        await new Promise((res) => setTimeout(res, 2500));
+      }
+      if (!cancelled) {
+        setPayCheck({
+          tone: 'info',
+          text: 'Pembayaran belum kami terima. Bila Anda memilih transfer/VA, selesaikan pembayaran lalu buka halaman ini lagi — paket aktif otomatis setelah lunas.',
+        });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const startCheckout = async (variantId: number) => {
+    setPayingVariant(variantId);
+    setPayError('');
+    try {
+      const r = await apiFetch<{ order_id: string; redirect_url: string }>('/api/payments/checkout', {
+        method: 'POST',
+        body: JSON.stringify({ variant_id: variantId }),
+      });
+      sessionStorage.setItem('last_order_id', r.order_id);
+      window.location.href = r.redirect_url;
+    } catch (err) {
+      setPayError(err instanceof ApiError ? err.message : 'Gagal membuat pembayaran.');
+      setPayingVariant(null);
+    }
+  };
 
   // Detak per detik untuk hitung mundur jadwal; muat ulang saat jadwal mulai/selesai terlewati
   const lastTick = useRef(Date.now());
@@ -156,6 +228,24 @@ export default function SimulationIndex() {
       }
     >
       <div className="py-5 sm:py-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
+        {payCheck && (
+          <div
+            role="status"
+            className={`flex items-start justify-between gap-3 rounded-2xl border p-4 text-sm font-semibold ${
+              payCheck.tone === 'ok'
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                : payCheck.tone === 'warn'
+                  ? 'border-amber-200 bg-amber-50 text-amber-900'
+                  : 'border-blue-200 bg-blue-50 text-blue-900'
+            }`}
+          >
+            <span>{payCheck.text}</span>
+            <button type="button" onClick={() => setPayCheck(null)} className="font-black opacity-70" aria-label="Tutup">
+              ✕
+            </button>
+          </div>
+        )}
+
         {notice && (
           <div
             role="status"
@@ -257,7 +347,19 @@ export default function SimulationIndex() {
 
                   {isLocked(sim) || needsMoreAttempts(sim) ? (
                     <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-                      {sim.purchase_url && (
+                      {payEnabled && (sim.voucher_variants?.length ?? 0) > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPayError('');
+                            setPayFor(sim);
+                          }}
+                          className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow"
+                        >
+                          💳 Bayar Online
+                        </button>
+                      )}
+                      {sim.purchase_url && !payEnabled && (
                         <a
                           href={sim.purchase_url}
                           target="_blank"
@@ -270,7 +372,11 @@ export default function SimulationIndex() {
                       <button
                         type="button"
                         onClick={() => openRedeem(sim)}
-                        className="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-sm shadow"
+                        className={`px-5 py-2.5 rounded-xl font-bold text-sm ${
+                          payEnabled && (sim.voucher_variants?.length ?? 0) > 0
+                            ? 'border border-purple-200 text-purple-700 hover:bg-purple-50'
+                            : 'bg-purple-600 hover:bg-purple-700 text-white shadow'
+                        }`}
                       >
                         🎟️{' '}
                         {needsMoreAttempts(sim) && !isLocked(sim)
@@ -500,6 +606,65 @@ export default function SimulationIndex() {
               </button>
             </div>
           </form>
+        </div>
+      )}
+      {/* Pilih varian & bayar online */}
+      {payFor && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="bg-white rounded-t-3xl sm:rounded-2xl max-w-md w-full p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 shadow-xl space-y-4"
+          >
+            <div>
+              <h3 className="text-lg font-black text-slate-900">Bayar Online</h3>
+              <p className="text-sm text-slate-600">
+                Pilih paket untuk <strong>{payFor.title}</strong>. Akses aktif otomatis setelah pembayaran lunas.
+              </p>
+            </div>
+            <div className="space-y-2">
+              {(payFor.voucher_variants || []).map((v) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  disabled={payingVariant !== null}
+                  onClick={() => startCheckout(v.id)}
+                  className="w-full flex items-center justify-between gap-3 rounded-2xl border-2 border-slate-200 hover:border-blue-400 p-4 text-left disabled:opacity-50"
+                >
+                  <span className="min-w-0">
+                    <span className="block font-bold text-slate-900">{v.name}</span>
+                    <span className="block text-xs text-slate-500">
+                      {v.attempts ? `${v.attempts}x kesempatan mengerjakan` : 'Akses paket'}
+                    </span>
+                  </span>
+                  <span className="shrink-0 px-3 py-2 rounded-xl bg-blue-600 text-white text-sm font-black">
+                    {payingVariant === v.id ? 'Memproses...' : formatRupiah(v.price)}
+                  </span>
+                </button>
+              ))}
+            </div>
+            {payError && <p className="text-xs font-bold text-rose-600">⚠️ {payError}</p>}
+            <p className="text-[11px] text-slate-500">
+              Pembayaran diproses aman oleh Midtrans: QRIS, transfer bank (VA), dan e-wallet. Dengan membayar Anda
+              menyetujui{' '}
+              <Link to="/syarat-ketentuan" target="_blank" className="font-semibold underline">
+                Syarat &amp; Ketentuan
+              </Link>{' '}
+              dan{' '}
+              <Link to="/kebijakan-refund" target="_blank" className="font-semibold underline">
+                Kebijakan Refund
+              </Link>
+              .
+            </p>
+            <button
+              type="button"
+              onClick={() => setPayFor(null)}
+              disabled={payingVariant !== null}
+              className="w-full py-3 rounded-xl border border-slate-300 text-sm font-bold text-slate-700"
+            >
+              Batal
+            </button>
+          </div>
         </div>
       )}
     </AuthenticatedLayout>

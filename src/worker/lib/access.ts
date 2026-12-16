@@ -64,7 +64,7 @@ export async function grantAccess(
     userId: number;
     simulationId: number;
     rule: DurationRule;
-    source: 'code' | 'admin';
+    source: 'code' | 'admin' | 'payment';
     activationCodeId?: number | null;
     grantedBy?: number | null;
     addAttempts?: number | null;

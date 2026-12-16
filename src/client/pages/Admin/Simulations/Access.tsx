@@ -774,7 +774,7 @@ export default function AdminSimulationAccess() {
                           <div className="font-bold text-gray-900">{m.name}</div>
                           <div className="text-xs text-gray-500">{m.email}</div>
                         </td>
-                        <td className="py-3 px-4 text-xs text-gray-700">{m.source === 'code' ? 'Kode' : 'Admin'}</td>
+                        <td className="py-3 px-4 text-xs text-gray-700">{m.source === 'code' ? 'Kode' : m.source === 'payment' ? 'Bayar online' : 'Admin'}</td>
                         <td className="py-3 px-4">
                           <span
                             className={`px-2.5 py-1 rounded-full text-xs font-extrabold ${

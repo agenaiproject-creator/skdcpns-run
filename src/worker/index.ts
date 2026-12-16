@@ -14,6 +14,7 @@ import participantHomeRoutes from './routes/participantHome';
 import adminPackageAccessRoutes from './routes/adminPackageAccess';
 import adminUsersRoutes from './routes/adminUsers';
 import adminSalesRoutes from './routes/adminSales';
+import paymentRoutes from './routes/payments';
 
 export { LiveQuizRoomDO } from './durable-objects/LiveQuizRoomDO';
 
@@ -58,6 +59,8 @@ app.get('/api/health', (c) => c.json({ ok: true, runtime: 'cloudflare-workers' }
 // Mount seluruh route API
 app.route('/api', authRoutes);
 app.route('/api', publicTryoutsRoutes);
+// Pembayaran: middleware per-rute; webhook Midtrans publik, jadi harus sebelum router ber-middleware '*'.
+app.route('/api', paymentRoutes);
 app.route('/api', practiceRoutes);
 app.route('/api', simulationRoutes);
 app.route('/api', liveQuizPlayRoutes);

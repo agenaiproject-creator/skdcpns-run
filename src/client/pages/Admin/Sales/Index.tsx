@@ -21,7 +21,7 @@ interface Transaction {
   at_iso: string | null;
   simulation_title: string;
   variant_name: string | null;
-  source: 'code' | 'admin';
+  source: 'code' | 'admin' | 'midtrans';
   channel: string | null;
   amount: number;
   attempts: number | null;

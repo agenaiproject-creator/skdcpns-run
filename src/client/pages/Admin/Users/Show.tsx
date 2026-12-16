@@ -264,7 +264,7 @@ export default function AdminUserShow() {
                       {p.title}
                     </Link>
                     <span className="block text-xs text-gray-500">
-                      Lewat {p.source === 'code' ? 'kode aktivasi' : 'admin'} · sejak {p.granted_at}
+                      Lewat {p.source === 'code' ? 'kode aktivasi' : p.source === 'payment' ? 'pembayaran online' : 'admin'} · sejak {p.granted_at}
                     </span>
                   </div>
                   <span

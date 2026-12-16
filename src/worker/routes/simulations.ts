@@ -134,13 +134,13 @@ simulationRoutes.get('/simulations', async (c) => {
 
   // Varian voucher aktif (ditampilkan pada paket berbayar sebagai pilihan pembelian)
   const variantsRes = await c.env.DB.prepare(
-    `SELECT simulation_id, name, attempts, price FROM voucher_variants
+    `SELECT id, simulation_id, name, attempts, price FROM voucher_variants
      WHERE is_active = 1 ORDER BY price ASC, id ASC`
-  ).all<{ simulation_id: number; name: string; attempts: number | null; price: number }>();
-  const variantsBySim = new Map<number, { name: string; attempts: number | null; price: number }[]>();
+  ).all<{ id: number; simulation_id: number; name: string; attempts: number | null; price: number }>();
+  const variantsBySim = new Map<number, { id: number; name: string; attempts: number | null; price: number }[]>();
   for (const v of variantsRes.results || []) {
     const list = variantsBySim.get(v.simulation_id) ?? [];
-    list.push({ name: v.name, attempts: v.attempts, price: Number(v.price) });
+    list.push({ id: v.id, name: v.name, attempts: v.attempts, price: Number(v.price) });
     variantsBySim.set(v.simulation_id, list);
   }
 

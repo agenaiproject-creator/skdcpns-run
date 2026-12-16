@@ -74,7 +74,9 @@ paymentRoutes.post('/payments/checkout', requireAuth, async (c) => {
     return c.json({ error: 'Harga varian ini belum bisa dibayar online.' }, 422);
   }
 
-  // Pakai ulang link bayar yang masih baru untuk varian & harga yang sama (hindari pesanan dobel).
+  // Pakai ulang link bayar yang masih baru untuk varian & harga yang sama (hindari pesanan dobel),
+  // tetapi hanya bila peserta BELUM memilih metode. Di Midtrans, transaksi yang sudah memilih metode
+  // (mis. QRIS) terkunci ke metode itu; agar bisa ganti metode, buat pesanan baru (yang lama kedaluwarsa sendiri).
   const recent = await c.env.DB.prepare(
     `SELECT order_id, redirect_url FROM payment_orders
      WHERE user_id = ? AND variant_id = ? AND amount = ? AND status = 'pending' AND redirect_url IS NOT NULL
@@ -84,7 +86,10 @@ paymentRoutes.post('/payments/checkout', requireAuth, async (c) => {
     .bind(user.id, v.id, amount)
     .first<{ order_id: string; redirect_url: string }>();
   if (recent) {
-    return c.json({ order_id: recent.order_id, redirect_url: recent.redirect_url, reused: true });
+    const existing = await fetchTransactionStatus(c.env, recent.order_id).catch(() => undefined);
+    if (existing === null) {
+      return c.json({ order_id: recent.order_id, redirect_url: recent.redirect_url, reused: true });
+    }
   }
 
   const orderId = makeOrderId(v.simulation_id, user.id);

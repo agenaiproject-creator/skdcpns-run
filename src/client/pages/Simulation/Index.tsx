@@ -645,6 +645,10 @@ export default function SimulationIndex() {
             </div>
             {payError && <p className="text-xs font-bold text-rose-600">⚠️ {payError}</p>}
             <p className="text-[11px] text-slate-500">
+              Ingin ganti metode pembayaran? Kembali ke halaman ini lalu klik <strong>Bayar Online</strong> lagi —
+              pesanan lama yang belum dibayar akan batal otomatis.
+            </p>
+            <p className="text-[11px] text-slate-500">
               Pembayaran diproses aman oleh Midtrans: QRIS, transfer bank (VA), dan e-wallet. Dengan membayar Anda
               menyetujui{' '}
               <Link to="/syarat-ketentuan" target="_blank" className="font-semibold underline">

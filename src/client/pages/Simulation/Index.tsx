@@ -5,6 +5,7 @@ import { apiFetch, ApiError } from '../../lib/api';
 import type { SimulationCatalogItem } from '../../../shared/types';
 import { formatRupiah, voucherOptionLabel } from '../../../shared/event';
 import { formatWib } from '../../../shared/datetime';
+import UiIcon, { StatusDot } from '../../components/UiIcon';
 
 interface SimHistoryItem {
   id: number;
@@ -216,13 +217,19 @@ export default function SimulationIndex() {
     <AuthenticatedLayout
       header={
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-bold text-xl text-gray-800">🎯 Try Out CAT SKD CPNS</h2>
+          <h2 className="flex items-center gap-3 font-bold text-xl text-gray-800">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-sm shadow-blue-600/30">
+              <UiIcon name="target" className="w-5 h-5" />
+            </span>
+            Try Out CAT SKD CPNS
+          </h2>
           <button
             type="button"
             onClick={() => openRedeem()}
-            className="px-4 py-2 rounded-xl bg-white border border-purple-200 text-purple-700 hover:bg-purple-50 font-bold text-sm"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:border-blue-300 hover:text-blue-700 font-semibold text-sm shadow-sm transition"
           >
-            🎟️ Punya kode aktivasi?
+            <UiIcon name="ticket" className="w-4 h-4 text-blue-600" />
+            Punya kode aktivasi?
           </button>
         </div>
       }
@@ -240,8 +247,8 @@ export default function SimulationIndex() {
             }`}
           >
             <span>{payCheck.text}</span>
-            <button type="button" onClick={() => setPayCheck(null)} className="font-black opacity-70" aria-label="Tutup">
-              ✕
+            <button type="button" onClick={() => setPayCheck(null)} className="opacity-60 hover:opacity-100" aria-label="Tutup">
+              <UiIcon name="x" className="w-4 h-4" />
             </button>
           </div>
         )}
@@ -251,9 +258,12 @@ export default function SimulationIndex() {
             role="status"
             className="flex items-start justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-900"
           >
-            <span>✅ {notice}</span>
-            <button type="button" onClick={() => setNotice('')} className="text-emerald-700 font-black" aria-label="Tutup">
-              ✕
+            <span className="flex items-start gap-2">
+              <UiIcon name="checkCircle" className="w-5 h-5 text-emerald-600" />
+              {notice}
+            </span>
+            <button type="button" onClick={() => setNotice('')} className="text-emerald-700 opacity-60 hover:opacity-100" aria-label="Tutup">
+              <UiIcon name="x" className="w-4 h-4" />
             </button>
           </div>
         )}
@@ -268,18 +278,24 @@ export default function SimulationIndex() {
             {simulations.map((sim) => (
               <div
                 key={sim.id}
-                className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-6 flex flex-col justify-between space-y-4"
+                className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-blue-200 transition p-4 sm:p-6 flex flex-col justify-between space-y-4"
               >
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
                       {sim.badge && (
-                        <span className="px-2.5 py-1 rounded-full bg-fuchsia-100 text-fuchsia-800 text-xs font-black uppercase">
-                          ★ {sim.badge}
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-[11px] font-bold uppercase tracking-wide shadow-sm">
+                          <UiIcon name="sparkles" className="w-3.5 h-3.5" />
+                          {sim.badge}
                         </span>
                       )}
-                      <span className="px-3 py-1 rounded-full bg-purple-100 text-purple-800 text-xs font-extrabold">
-                        📝 {sim.questions_count} Soal • ⏱️ {sim.duration_minutes} Menit
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold">
+                        <UiIcon name="document" className="w-3.5 h-3.5 text-slate-500" />
+                        {sim.questions_count} Soal
+                      </span>
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold">
+                        <UiIcon name="clock" className="w-3.5 h-3.5 text-slate-500" />
+                        {sim.duration_minutes} Menit
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5">
@@ -290,10 +306,10 @@ export default function SimulationIndex() {
                   <h3 className="text-lg sm:text-xl font-black text-gray-900">{sim.title}</h3>
                   {sim.description && <p className="text-sm text-gray-600">{sim.description}</p>}
 
-                  <div className="grid grid-cols-2 gap-2 text-xs bg-gray-50 p-3 rounded-xl">
+                  <div className="grid grid-cols-2 gap-x-3 gap-y-3 text-xs bg-slate-50 border border-slate-100 p-3.5 rounded-xl">
                     <div>
                       <span className="text-gray-500 block">Passing Grade</span>
-                      <strong className="text-indigo-700 text-sm">{sim.passing_score} Poin</strong>
+                      <strong className="text-blue-700 text-sm">{sim.passing_score} Poin</strong>
                     </div>
                     <ScheduleStatus sim={sim} now={now} />
                     {sim.max_attempts != null && !(isLocked(sim) && sim.voucher_variants?.length) && (
@@ -312,7 +328,7 @@ export default function SimulationIndex() {
                           {sim.voucher_variants.map((v) => (
                             <span
                               key={v.name}
-                              className="px-2.5 py-1 rounded-lg bg-white border border-purple-200 text-purple-900 font-bold"
+                              className="px-2.5 py-1 rounded-lg bg-white border border-blue-200 text-blue-900 font-semibold"
                             >
                               {voucherOptionLabel(v)}
                             </span>
@@ -321,32 +337,40 @@ export default function SimulationIndex() {
                       </div>
                     )}
                     {sim.review_locked && (
-                      <div className="col-span-2 text-gray-600">
-                        📌 Pembahasan dibuka setelah jadwal selesai
-                        {sim.end_time_iso ? ` (${formatLocal(sim.end_time_iso)})` : ''}.
+                      <div className="col-span-2 flex items-start gap-1.5 text-gray-600">
+                        <UiIcon name="info" className="w-4 h-4 text-blue-500" />
+                        <span>Pembahasan dibuka setelah jadwal selesai
+                        {sim.end_time_iso ? ` (${formatLocal(sim.end_time_iso)})` : ''}.</span>
                       </div>
                     )}
                   </div>
                 </div>
 
-                <div className="pt-3 border-t flex items-center justify-between gap-3">
+                <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   {sim.completed_session && (
-                    <div className="flex flex-col gap-1">
+                    <div className="flex flex-row flex-wrap sm:flex-col gap-x-4 gap-y-1">
                       <Link
                         to={`/simulasi/${sim.completed_session.id}/review`}
-                        className="text-xs font-bold text-indigo-600 hover:underline"
+                        className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-700 hover:text-blue-700"
                       >
-                        Skor Terakhir: {sim.completed_session.score} (
-                        {sim.completed_session.is_passed ? 'Lulus ✅' : 'Belum Lulus'})
+                        <UiIcon name="chart" className="w-4 h-4 text-blue-600" />
+                        Skor terakhir <strong className="text-slate-900">{sim.completed_session.score}</strong>
+                        <span className={sim.completed_session.is_passed ? 'text-emerald-600' : 'text-rose-600'}>
+                          · {sim.completed_session.is_passed ? 'Lulus' : 'Belum lulus'}
+                        </span>
                       </Link>
-                      <Link to={`/simulasi/paket/${sim.id}/ranking`} className="text-xs font-bold text-purple-700 hover:underline">
-                        🏆 Lihat ranking
+                      <Link
+                        to={`/simulasi/paket/${sim.id}/ranking`}
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-blue-700"
+                      >
+                        <UiIcon name="trophy" className="w-4 h-4 text-amber-500" />
+                        Lihat ranking
                       </Link>
                     </div>
                   )}
 
                   {isLocked(sim) || needsMoreAttempts(sim) ? (
-                    <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+                    <div className="sm:ml-auto flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-end gap-2 [&>*]:justify-center">
                       {payEnabled && (sim.voucher_variants?.length ?? 0) > 0 && (
                         <button
                           type="button"
@@ -354,9 +378,10 @@ export default function SimulationIndex() {
                             setPayError('');
                             setPayFor(sim);
                           }}
-                          className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow"
+                          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-sm shadow-blue-600/30 transition"
                         >
-                          💳 Bayar Online
+                          <UiIcon name="card" className="w-4 h-4" />
+                          Bayar Online
                         </button>
                       )}
                       {sim.purchase_url && !payEnabled && (
@@ -364,21 +389,22 @@ export default function SimulationIndex() {
                           href={sim.purchase_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="px-4 py-2.5 rounded-xl border border-purple-200 text-purple-700 hover:bg-purple-50 font-bold text-sm"
+                          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 hover:border-blue-300 hover:text-blue-700 font-semibold text-sm transition"
                         >
-                          🛒 Cara membeli
+                          <UiIcon name="cart" className="w-4 h-4" />
+                          Cara membeli
                         </a>
                       )}
                       <button
                         type="button"
                         onClick={() => openRedeem(sim)}
-                        className={`px-5 py-2.5 rounded-xl font-bold text-sm ${
+                        className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm transition ${
                           payEnabled && (sim.voucher_variants?.length ?? 0) > 0
-                            ? 'border border-purple-200 text-purple-700 hover:bg-purple-50'
-                            : 'bg-purple-600 hover:bg-purple-700 text-white shadow'
+                            ? 'border border-slate-200 text-slate-700 hover:border-blue-300 hover:text-blue-700'
+                            : 'bg-blue-600 hover:bg-blue-700 text-white shadow-sm shadow-blue-600/30'
                         }`}
                       >
-                        🎟️{' '}
+                        <UiIcon name="ticket" className="w-4 h-4" />
                         {needsMoreAttempts(sim) && !isLocked(sim)
                           ? 'Tambah kesempatan'
                           : sim.access_status === 'expired'
@@ -391,15 +417,25 @@ export default function SimulationIndex() {
                       type="button"
                       disabled={!sim.active_session_id && (!sim.is_open || sim.attempts_left === 0)}
                       onClick={() => handleClickStart(sim)}
-                      className="ml-auto px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-sm shadow disabled:opacity-40"
+                      className="sm:ml-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-sm shadow-blue-600/30 transition disabled:opacity-40 disabled:shadow-none"
                     >
-                      {sim.active_session_id
-                        ? '▶️ Lanjutkan Ujian'
-                        : sim.attempts_left === 0
-                          ? '✔️ Kesempatan habis'
-                          : sim.start_time_iso && now < new Date(sim.start_time_iso).getTime()
-                            ? '⏳ Belum dimulai'
-                            : '🚀 Mulai Simulasi'}
+                      {sim.active_session_id ? (
+                        <>
+                          <UiIcon name="play" className="w-4 h-4" /> Lanjutkan Ujian
+                        </>
+                      ) : sim.attempts_left === 0 ? (
+                        <>
+                          <UiIcon name="check" className="w-4 h-4" /> Kesempatan habis
+                        </>
+                      ) : sim.start_time_iso && now < new Date(sim.start_time_iso).getTime() ? (
+                        <>
+                          <UiIcon name="hourglass" className="w-4 h-4" /> Belum dimulai
+                        </>
+                      ) : (
+                        <>
+                          Mulai Try Out <UiIcon name="arrowRight" className="w-4 h-4" />
+                        </>
+                      )}
                     </button>
                   )}
                 </div>
@@ -410,7 +446,10 @@ export default function SimulationIndex() {
 
         {history.length > 0 && (
           <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6">
-            <h3 className="text-lg font-extrabold text-gray-900 mb-4">🏆 Riwayat Try Out Saya</h3>
+            <h3 className="flex items-center gap-2 text-lg font-extrabold text-gray-900 mb-4">
+              <UiIcon name="trophy" className="w-5 h-5 text-amber-500" />
+              Riwayat Try Out Saya
+            </h3>
             {/* Tampilan kartu untuk HP */}
             <ul className="md:hidden divide-y divide-gray-100 -mx-1">
               {history.map((h) => (
@@ -470,7 +509,7 @@ export default function SimulationIndex() {
                             h.is_passed ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
                           }`}
                         >
-                          {h.is_passed ? '✅ LULUS' : '❌ BELUM LULUS'}
+                          {h.is_passed ? 'Lulus' : 'Belum lulus'}
                         </span>
                       </td>
                       <td className="py-3 px-3 text-right">
@@ -546,7 +585,10 @@ export default function SimulationIndex() {
             }}
             className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl"
           >
-            <h3 className="text-lg font-black text-gray-900">🎟️ Masukkan Kode Aktivasi</h3>
+            <h3 className="flex items-center gap-2 text-lg font-black text-gray-900">
+              <UiIcon name="ticket" className="w-5 h-5 text-blue-600" />
+              Masukkan Kode Aktivasi
+            </h3>
             <p className="text-sm text-gray-600">
               {redeemFor ? (
                 <>
@@ -569,7 +611,11 @@ export default function SimulationIndex() {
               maxLength={20}
               className="w-full text-center font-mono font-black text-xl tracking-widest rounded-xl border-gray-300 uppercase"
             />
-            {redeemError && <p className="text-xs font-bold text-rose-600">⚠️ {redeemError}</p>}
+            {redeemError && (
+              <p className="flex items-center gap-1.5 text-xs font-bold text-rose-600">
+                <UiIcon name="warning" className="w-4 h-4" /> {redeemError}
+              </p>
+            )}
             {redeemFor?.purchase_url && (
               <p className="text-xs text-gray-500">
                 Belum punya kode?{' '}
@@ -643,7 +689,11 @@ export default function SimulationIndex() {
                 </button>
               ))}
             </div>
-            {payError && <p className="text-xs font-bold text-rose-600">⚠️ {payError}</p>}
+            {payError && (
+              <p className="flex items-center gap-1.5 text-xs font-bold text-rose-600">
+                <UiIcon name="warning" className="w-4 h-4" /> {payError}
+              </p>
+            )}
             <p className="text-[11px] text-slate-500">
               Ingin ganti metode pembayaran? Kembali ke halaman ini lalu klik <strong>Bayar Online</strong> lagi —
               pesanan lama yang belum dibayar akan batal otomatis.
@@ -704,51 +754,59 @@ function ScheduleStatus({ sim, now }: { sim: SimulationCatalogItem; now: number 
   let label: string;
   let value: string;
   let cls = 'text-gray-900';
+  let tone: 'green' | 'red' | 'blue' = 'green';
   if (start !== null && now < start) {
     label = `Dimulai ${formatLocal(sim.start_time_iso as string)}`;
-    value = `⏳ ${formatCountdown(start - now)}`;
-    cls = 'text-indigo-700 tabular-nums';
+    value = formatCountdown(start - now);
+    cls = 'text-blue-700 tabular-nums';
+    tone = 'blue';
   } else if (end !== null && now > end) {
     label = 'Status jadwal';
-    value = '🔴 Sudah selesai';
+    value = 'Sudah selesai';
     cls = 'text-rose-600';
+    tone = 'red';
   } else if (end !== null) {
     label = `Ditutup ${formatLocal(sim.end_time_iso as string)}`;
-    value = `🟢 Sisa ${formatCountdown(end - now)}`;
+    value = `Sisa ${formatCountdown(end - now)}`;
     cls = 'text-emerald-700 tabular-nums';
   } else {
     label = 'Status jadwal';
-    value = sim.is_open ? '🟢 Terbuka' : '🔴 Ditutup';
+    value = sim.is_open ? 'Terbuka' : 'Ditutup';
     cls = sim.is_open ? 'text-emerald-600' : 'text-rose-600';
+    tone = sim.is_open ? 'green' : 'red';
   }
   return (
     <div>
       <span className="text-gray-500 block">{label}</span>
-      <strong className={cls}>{value}</strong>
+      <strong className={`inline-flex items-center gap-1.5 ${cls}`}>
+        <StatusDot tone={tone} />
+        {value}
+      </strong>
     </div>
   );
 }
 
 function AccessBadge({ sim }: { sim: SimulationCatalogItem }) {
-  const base = 'px-2.5 py-1 rounded-full text-xs font-extrabold';
+  const base = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold';
   switch (sim.access_status) {
     case 'active':
       if (!sim.active_session_id && sim.attempts_left === 0) {
-        return <span className={`${base} bg-amber-100 text-amber-800`}>Kuota habis</span>;
+        return <span className={`${base} bg-amber-50 text-amber-700 ring-1 ring-amber-200`}>Kuota habis</span>;
       }
       return (
         <span className={`${base} bg-emerald-100 text-emerald-800`} title={sim.access_expires_at ?? undefined}>
           {sim.access_days_left !== null && sim.access_days_left !== undefined
-            ? `✓ Aktif · ${sim.access_days_left} hari lagi`
-            : '✓ Akses Aktif'}
+            ? <><UiIcon name="checkCircle" className="w-3.5 h-3.5" /> Aktif · {sim.access_days_left} hari lagi</>
+            : <><UiIcon name="checkCircle" className="w-3.5 h-3.5" /> Akses aktif</>}
         </span>
       );
     case 'expired':
-      return <span className={`${base} bg-rose-100 text-rose-800`}>⌛ Masa aktif habis</span>;
+      return <span className={`${base} bg-rose-50 text-rose-700 ring-1 ring-rose-200`}><UiIcon name="hourglass" className="w-3.5 h-3.5" /> Masa aktif habis</span>;
     case 'locked':
       return (
-        <span className={`${base} bg-gray-100 text-gray-800`}>
-          🔒 {sim.price_label && sim.price_label !== 'Gratis' ? sim.price_label : 'Berbayar'}
+        <span className={`${base} bg-white text-slate-900 ring-1 ring-slate-200 shadow-sm`}>
+          <UiIcon name="lock" className="w-3.5 h-3.5 text-blue-600" />
+          <span className="font-bold">{sim.price_label && sim.price_label !== 'Gratis' ? sim.price_label : 'Berbayar'}</span>
         </span>
       );
     default:

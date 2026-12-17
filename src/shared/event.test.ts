@@ -60,6 +60,11 @@ describe('label paket berbayar', () => {
     expect(displayPriceLabel('paid', [], 'FREE akses')).toBe('Berbayar');
     expect(displayPriceLabel('paid', [], '')).toBe('Berbayar');
     expect(displayPriceLabel('free', [], '')).toBe('Gratis');
+    expect(displayPriceLabel('paid', [], '5000')).toBe('Rp 5.000');
+    expect(displayPriceLabel('paid', [], 'Rp. 7.000')).toBe('Rp 7.000');
+    expect(displayPriceLabel('paid', [], 'rp25,000')).toBe('Rp 25.000');
+    expect(displayPriceLabel('paid', [], 'Rp 10.000,-')).toBe('Rp 10.000');
+    expect(displayPriceLabel('paid', [], 'Mulai 10rb')).toBe('Mulai 10rb');
     expect(displayPriceLabel('free', [], 'Gratis Terbatas')).toBe('Gratis Terbatas');
   });
   it('badge "gratis" disembunyikan pada paket berbayar saja', () => {

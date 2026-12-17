@@ -104,6 +104,17 @@ export function priceLabelFromVariants(variants: VoucherOption[]): string | null
 const SAYS_FREE = /\b(gratis|free)\b/i;
 
 /**
+ * Rapikan label harga manual yang hanya berisi angka: "5000", "Rp5000", "Rp. 7.000", "rp 25,000" -> "Rp 5.000".
+ * Label berisi teks lain (mis. "Mulai 10rb", "Gratis") dibiarkan apa adanya.
+ */
+export function normalizePriceLabel(label: string): string {
+  const m = label.trim().match(/^(?:rp\.?\s*)?(\d{1,3}(?:[.,]\d{3})+|\d+)(?:,-|,00|\.-)?$/i);
+  if (!m) return label.trim();
+  const n = Number(m[1].replace(/[.,]/g, ''));
+  return n > 0 ? formatRupiah(n) : label.trim();
+}
+
+/**
  * Label harga yang ditampilkan ke pengunjung.
  * Paket berbayar: dari varian voucher; tanpa varian memakai label manual, kecuali label itu bertuliskan "gratis"
  * (sisa saat paket masih gratis) — maka "Berbayar", agar pembeli tidak tertipu.
@@ -113,7 +124,7 @@ export function displayPriceLabel(
   variants: VoucherOption[],
   manualLabel: string | null | undefined
 ): string {
-  const manual = manualLabel?.trim() || '';
+  const manual = normalizePriceLabel(manualLabel || '');
   if (accessType !== 'paid') return manual || 'Gratis';
   return priceLabelFromVariants(variants) || (manual && !SAYS_FREE.test(manual) ? manual : 'Berbayar');
 }

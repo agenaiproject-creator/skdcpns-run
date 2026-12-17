@@ -149,6 +149,31 @@ function ResultPreview() {
   );
 }
 
+/** Harga bergaya premium: "Rp" kecil + nominal besar; "mulai" sebagai keterangan kecil. */
+function PriceTag({ label }: { label: string }) {
+  const m = label.trim().match(/^(mulai\s+)?Rp\.?\s*([\d.]+)$/i);
+  if (!m) {
+    const free = /gratis|free/i.test(label);
+    return (
+      <div>
+        <div className="text-[11px] font-medium uppercase tracking-wider text-slate-400">Harga</div>
+        <div className={`text-2xl font-extrabold tracking-tight ${free ? 'text-emerald-600' : 'text-slate-900'}`}>{label}</div>
+      </div>
+    );
+  }
+  return (
+    <div>
+      <div className="text-[11px] font-medium uppercase tracking-wider text-slate-400">{m[1] ? 'Mulai dari' : 'Harga'}</div>
+      <div className="flex items-start gap-1 leading-none">
+        <span className="mt-1 text-sm font-bold text-blue-600">Rp</span>
+        <span className="text-[2rem] font-extrabold tracking-tight tabular-nums bg-gradient-to-br from-slate-900 via-slate-800 to-blue-700 bg-clip-text text-transparent">
+          {m[2]}
+        </span>
+      </div>
+    </div>
+  );
+}
+
 function PackageCard({ pkg, user }: { pkg: SimulationCatalogItem; user: ReturnType<typeof useAuth>['user'] }) {
   const isFree = (pkg.price_label || 'Gratis').toLowerCase().includes('gratis');
   const cta =
@@ -194,11 +219,8 @@ function PackageCard({ pkg, user }: { pkg: SimulationCatalogItem; user: ReturnTy
         </div>
       </dl>
 
-      <div className="mt-auto pt-6 flex items-end justify-between gap-4">
-        <div>
-          <div className="text-[11px] text-slate-500">Harga</div>
-          <div className="text-xl font-semibold tracking-tight text-slate-900">{pkg.price_label || 'Gratis'}</div>
-        </div>
+      <div className="mt-auto pt-5 border-t border-slate-100 flex items-end justify-between gap-4">
+        <PriceTag label={pkg.price_label || 'Gratis'} />
         <Link
           to={cta.to}
           className="shrink-0 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"

@@ -92,12 +92,13 @@ async function fulfillOrder(db: D1Database, order: PaymentOrderRow, paymentType:
       source: 'payment',
       addAttempts: order.attempts,
     });
+    // Tidak memakai kolom sales.payment_order_id: database produksi bisa berasal dari versi awal migrasi 0015
+    // yang tidak memiliki kolom itu. Klaim fulfilled_at di atas sudah menjamin penjualan tercatat sekali.
     await db
       .prepare(
-        `INSERT OR IGNORE INTO sales
-           (simulation_id, simulation_title, user_id, variant_id, variant_name, source, channel, amount, attempts, note,
-            payment_order_id)
-         VALUES (?, ?, ?, ?, ?, 'midtrans', 'Midtrans', ?, ?, ?, ?)`
+        `INSERT INTO sales
+           (simulation_id, simulation_title, user_id, variant_id, variant_name, source, channel, amount, attempts, note)
+         VALUES (?, ?, ?, ?, ?, 'midtrans', 'Midtrans', ?, ?, ?)`
       )
       .bind(
         order.simulation_id,
@@ -107,8 +108,7 @@ async function fulfillOrder(db: D1Database, order: PaymentOrderRow, paymentType:
         order.variant_name,
         order.amount,
         order.attempts,
-        `${order.order_id}${paymentType ? ` · ${paymentType}` : ''}`,
-        order.id
+        `${order.order_id}${paymentType ? ` · ${paymentType}` : ''}`
       )
       .run();
   } catch (err) {

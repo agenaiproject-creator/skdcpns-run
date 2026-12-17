@@ -102,21 +102,21 @@ export default function ParticipantHome() {
       .finally(() => setLoading(false));
   }, []);
 
-  const counts = data?.counts ?? { owned_packages: 0, available_packages: 0, purchase_history: 0, bank_questions: 770 };
+  const counts = data?.counts ?? { owned_packages: 0, available_packages: 0, purchase_history: 0, bank_questions: 810 };
   const tryout = data?.tryout ?? { total_completed: 0, completed_this_week: 0, target: 50, progress_percent: 0 };
   const streak = data?.streak ?? { days: 0, target: 14, consistency_percent: 0, on_fire: false };
   const study = data?.study_activity ?? { days: [], total_minutes_week: 0, avg_minutes_per_day: 0 };
   const featuredMain = data?.featured_packages?.[0] ?? null;
 
   const slides: SpotlightSlide[] = useMemo(() => {
-    const bankTotal = counts.bank_questions || 770;
+    const bankTotal = counts.bank_questions || 810;
     const list: SpotlightSlide[] = [
       {
         id: 'bank-soal-2026',
         badge: 'UPDATE TERBARU',
         title: `Bank Soal SKD CPNS Kini ${bankTotal.toLocaleString('id-ID')} Butir Standar CAT BKN`,
         subtitle:
-          '100% format 5 opsi A–E: TWK Bahasa Negara & HOTS, TIU Analogi Kalimat, Deret, Figural Ketidaksamaan, serta TKP Anti-Radikalisme berbobot 1–5 poin.',
+          '100% format 5 opsi A–E: TWK Bahasa Negara & HOTS, TIU Pola Bilangan Tabel, Kecukupan Data, Analogi Kalimat & Figural, serta TKP Anti-Radikalisme.',
         highlights: ['Gratis & Premium', 'Soal Dinamis Anti-Bocor'],
         ctaLabel: 'Mulai Try Out Sekarang',
         ctaTo: '/simulasi',
@@ -124,7 +124,7 @@ export default function ParticipantHome() {
         previewTitle: 'Komposisi Bank Soal',
         previewRows: [
           { label: 'TWK (Wawasan Kebangsaan)', value: '130 soal', accent: 'bg-rose-400' },
-          { label: 'TIU (Verbal, Numerik, Figural)', value: '500 soal', accent: 'bg-amber-400' },
+          { label: 'TIU (Verbal, Numerik, Figural)', value: '540 soal', accent: 'bg-amber-400' },
           { label: 'TKP (Berbobot 1–5 Poin)', value: '140 soal', accent: 'bg-emerald-400' },
         ],
       },
@@ -452,7 +452,7 @@ export default function ParticipantHome() {
               <MenuTile
                 to="/simulasi"
                 label="Drilling Soal"
-                badge={`${counts.bank_questions || 770} Soal`}
+                badge={`${counts.bank_questions || 810} Soal`}
                 badgeTone="rose"
                 tileBg="bg-rose-50 border-rose-100"
                 icon={

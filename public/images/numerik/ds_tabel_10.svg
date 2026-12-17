@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 485 150" width="485" height="150" style="background:#ffffff; font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;">
+  <rect x="20" y="16" width="445" height="118" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <path d="M 28 16 H 457 Q 465 16 465 24 V 58 H 20 V 24 Q 20 16 28 16 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="77.5" y="42" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Regu</text>
+  <text x="212.5" y="42" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Jumlah Teknisi</text>
+  <text x="377.5" y="42" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Lama Pengerjaan</text>
+  <text x="34" y="82" text-anchor="start" font-size="14" font-weight="500" fill="#1e293b">Regu I</text>
+  <text x="212.5" y="82" text-anchor="middle" font-size="14" font-weight="500" fill="#1e293b">5 orang</text>
+  <text x="377.5" y="82" text-anchor="middle" font-size="14" font-weight="500" fill="#1e293b">12 jam</text>
+  <rect x="21" y="96" width="443" height="38" fill="#f8fafc"/>
+  <line x1="20" y1="96" x2="465" y2="96" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="34" y="120" text-anchor="start" font-size="14" font-weight="500" fill="#1e293b">Regu II</text>
+  <text x="212.5" y="120" text-anchor="middle" font-size="14" font-weight="700" fill="#1d4ed8">k orang</text>
+  <text x="377.5" y="120" text-anchor="middle" font-size="14" font-weight="500" fill="#1e293b">t jam</text>
+  <line x1="135" y1="16" x2="135" y2="134" stroke="#94a3b8" stroke-width="1.2"/>
+  <line x1="290" y1="16" x2="290" y2="134" stroke="#94a3b8" stroke-width="1.2"/>
+  <rect x="20" y="16" width="445" height="118" rx="8" fill="none" stroke="#94a3b8" stroke-width="1.5"/>
+</svg>

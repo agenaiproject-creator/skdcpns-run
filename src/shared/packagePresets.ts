@@ -229,25 +229,91 @@ export function effectiveQuestionsCount(
   return Number(fixedCount) || 0;
 }
 
+export interface PickQuestionsOptions {
+  /**
+   * Proporsi (0..1) jatah soal yang diprioritaskan dari kelompok soal terbaru (ID terbesar).
+   * Default `0` (acak seragam). Contoh: `0.7` berarti ~70% soal diambil dari kelompok terbaru.
+   */
+  preferNewestRatio?: number;
+  /**
+   * Persentase (0..1) ukuran kelompok soal terbaru dari pool yang tersedia.
+   * Default `0.4` (40% soal dengan ID terbesar dianggap kelompok terbaru).
+   */
+  newestPoolFraction?: number;
+}
+
+function selectWithRecency(
+  ids: number[],
+  count: number,
+  shuffleFn: <T>(arr: T[]) => T[],
+  preferNewestRatio: number,
+  newestPoolFraction: number
+): number[] {
+  if (count <= 0 || ids.length === 0) return [];
+  if (ids.length <= count || preferNewestRatio <= 0) {
+    return shuffleFn(ids).slice(0, count);
+  }
+
+  const ratio = Math.min(1, Math.max(0, preferNewestRatio));
+  const fraction = Math.min(1, Math.max(0.1, newestPoolFraction));
+
+  // ID terbesar = soal paling baru ditambahkan ke bank soal
+  const sortedDesc = [...ids].sort((a, b) => b - a);
+  const recentBucketSize = Math.min(
+    sortedDesc.length,
+    Math.max(count, Math.ceil(sortedDesc.length * fraction))
+  );
+  const recentBucket = sortedDesc.slice(0, recentBucketSize);
+  const classicBucket = sortedDesc.slice(recentBucketSize);
+
+  const recentTarget = Math.min(recentBucket.length, Math.ceil(count * ratio));
+  const classicTarget = count - recentTarget;
+
+  const pickedRecent = shuffleFn(recentBucket).slice(0, recentTarget);
+  const pickedClassic = shuffleFn(classicBucket).slice(0, classicTarget);
+
+  const combined = [...pickedRecent, ...pickedClassic];
+  if (combined.length < count) {
+    const pickedSet = new Set(combined);
+    const remaining = sortedDesc.filter((id) => !pickedSet.has(id));
+    combined.push(...shuffleFn(remaining).slice(0, count - combined.length));
+  }
+
+  return shuffleFn(combined);
+}
+
 /**
  * Pilih `count` ID soal dari `poolIds` dengan memprioritaskan soal yang BELUM pernah
- * dikerjakan peserta (`seenIds`). Jika soal belum pernah dilihat tidak cukup,
- * sisanya dilengkapi secara acak dari `seenIds`.
+ * dikerjakan peserta (`seenIds`). Jika `preferNewestRatio > 0`, porsi soal dari kelompok
+ * ID terbaru akan diprioritaskan agar soal SKD terbaru tampil lebih sering.
+ * Jika soal belum pernah dilihat tidak cukup, sisanya dilengkapi dari `seenIds`.
  */
 export function pickQuestionsPreferringUnseen(
   poolIds: number[],
   seenIds: ReadonlySet<number>,
   count: number,
-  shuffleFn: <T>(arr: T[]) => T[]
+  shuffleFn: <T>(arr: T[]) => T[],
+  options?: PickQuestionsOptions
 ): number[] {
   if (count <= 0 || poolIds.length === 0) return [];
   const uniquePool = Array.from(new Set(poolIds));
   const unseen = uniquePool.filter((id) => !seenIds.has(id));
   const seen = uniquePool.filter((id) => seenIds.has(id));
 
-  const picked = shuffleFn(unseen).slice(0, count);
+  const preferNewestRatio = options?.preferNewestRatio ?? 0;
+  const newestPoolFraction = options?.newestPoolFraction ?? 0.4;
+
+  const picked = selectWithRecency(unseen, count, shuffleFn, preferNewestRatio, newestPoolFraction);
   if (picked.length < count && seen.length > 0) {
-    picked.push(...shuffleFn(seen).slice(0, count - picked.length));
+    picked.push(
+      ...selectWithRecency(
+        seen,
+        count - picked.length,
+        shuffleFn,
+        preferNewestRatio,
+        newestPoolFraction
+      )
+    );
   }
   return picked;
 }

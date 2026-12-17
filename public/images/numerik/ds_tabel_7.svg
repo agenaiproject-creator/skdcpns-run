@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 150" width="450" height="150" style="background:#ffffff; font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;">
+  <rect x="20" y="16" width="410" height="118" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <path d="M 28 16 H 422 Q 430 16 430 24 V 58 H 20 V 24 Q 20 16 28 16 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="140" y="42" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Pos Pengeluaran</text>
+  <text x="345" y="42" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Alokasi Dana</text>
+  <text x="34" y="82" text-anchor="start" font-size="14" font-weight="500" fill="#1e293b">Operasional Kantor</text>
+  <text x="345" y="82" text-anchor="middle" font-size="14" font-weight="700" fill="#1d4ed8">RpA</text>
+  <rect x="21" y="96" width="408" height="38" fill="#f8fafc"/>
+  <line x1="20" y1="96" x2="430" y2="96" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="34" y="120" text-anchor="start" font-size="14" font-weight="500" fill="#1e293b">Pengadaan Perangkat</text>
+  <text x="345" y="120" text-anchor="middle" font-size="14" font-weight="700" fill="#1d4ed8">RpB</text>
+  <line x1="260" y1="16" x2="260" y2="134" stroke="#94a3b8" stroke-width="1.2"/>
+  <rect x="20" y="16" width="410" height="118" rx="8" fill="none" stroke="#94a3b8" stroke-width="1.5"/>
+</svg>

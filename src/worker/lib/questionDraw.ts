@@ -99,7 +99,10 @@ export async function drawQuestionIdsFromBlueprint(
 
   for (const [catId, count] of entries) {
     const pool = poolByCat.get(catId) ?? [];
-    const picked = pickQuestionsPreferringUnseen(pool, seenIds, count, shuffleArray);
+    const picked = pickQuestionsPreferringUnseen(pool, seenIds, count, shuffleArray, {
+      preferNewestRatio: 0.7,
+      newestPoolFraction: 0.4,
+    });
     const st = catSubtest.get(catId) ?? 'TIU';
     pickedBySubtest[st].push(...picked);
   }

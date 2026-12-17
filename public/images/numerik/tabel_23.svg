@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 226" width="400" height="226" style="background:#ffffff; font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;">
+  <rect x="20" y="16" width="360" height="194" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <path d="M 28 16 H 372 Q 380 16 380 24 V 58 H 20 V 24 Q 20 16 28 16 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="105" y="42" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Suku ke-</text>
+  <text x="285" y="42" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Nilai</text>
+  <text x="105" y="82" text-anchor="middle" font-size="14" font-weight="500" fill="#1e293b">1</text>
+  <text x="285" y="82" text-anchor="middle" font-size="14" font-weight="500" fill="#1e293b">12</text>
+  <rect x="21" y="96" width="358" height="38" fill="#f8fafc"/>
+  <line x1="20" y1="96" x2="380" y2="96" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="105" y="120" text-anchor="middle" font-size="14" font-weight="500" fill="#1e293b">2</text>
+  <text x="285" y="120" text-anchor="middle" font-size="14" font-weight="500" fill="#1e293b">14,5</text>
+  <line x1="20" y1="134" x2="380" y2="134" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="105" y="158" text-anchor="middle" font-size="14" font-weight="500" fill="#1e293b">3</text>
+  <text x="285" y="158" text-anchor="middle" font-size="14" font-weight="500" fill="#1e293b">17</text>
+  <rect x="21" y="172" width="358" height="38" fill="#f8fafc"/>
+  <line x1="20" y1="172" x2="380" y2="172" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="105" y="196" text-anchor="middle" font-size="14" font-weight="500" fill="#1e293b">4</text>
+  <text x="285" y="196" text-anchor="middle" font-size="14" font-weight="500" fill="#1e293b">19,5</text>
+  <line x1="190" y1="16" x2="190" y2="210" stroke="#94a3b8" stroke-width="1.2"/>
+  <rect x="20" y="16" width="360" height="194" rx="8" fill="none" stroke="#94a3b8" stroke-width="1.5"/>
+</svg>

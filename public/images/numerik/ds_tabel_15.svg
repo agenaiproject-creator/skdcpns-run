@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 510 150" width="510" height="150" style="background:#ffffff; font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;">
+  <rect x="20" y="16" width="470" height="118" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <path d="M 28 16 H 482 Q 490 16 490 24 V 58 H 20 V 24 Q 20 16 28 16 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="77.5" y="42" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Kelompok</text>
+  <text x="207.5" y="42" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Jumlah Pekerja</text>
+  <text x="385" y="42" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Pekerjaan &amp; Waktu</text>
+  <text x="34" y="82" text-anchor="start" font-size="14" font-weight="500" fill="#1e293b">Kelompok X</text>
+  <text x="207.5" y="82" text-anchor="middle" font-size="14" font-weight="500" fill="#1e293b">6 orang</text>
+  <text x="385" y="82" text-anchor="middle" font-size="14" font-weight="500" fill="#1e293b">Tugas I (5 hari)</text>
+  <rect x="21" y="96" width="468" height="38" fill="#f8fafc"/>
+  <line x1="20" y1="96" x2="490" y2="96" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="34" y="120" text-anchor="start" font-size="14" font-weight="500" fill="#1e293b">Kelompok Y</text>
+  <text x="207.5" y="120" text-anchor="middle" font-size="14" font-weight="700" fill="#1d4ed8">p orang</text>
+  <text x="385" y="120" text-anchor="middle" font-size="14" font-weight="500" fill="#1e293b">Tugas II (? hari)</text>
+  <line x1="135" y1="16" x2="135" y2="134" stroke="#94a3b8" stroke-width="1.2"/>
+  <line x1="280" y1="16" x2="280" y2="134" stroke="#94a3b8" stroke-width="1.2"/>
+  <rect x="20" y="16" width="470" height="118" rx="8" fill="none" stroke="#94a3b8" stroke-width="1.5"/>
+</svg>

@@ -72,6 +72,32 @@ describe('packagePresets', () => {
     expect(new Set(picked).size).toBe(4);
   });
 
+  it('memprioritaskan ~70% soal terbaru (ID terbesar) ketika preferNewestRatio diaktifkan', () => {
+    const identity = <T,>(arr: T[]) => [...arr];
+    const pool = Array.from({ length: 100 }, (_, i) => i + 1);
+
+    // 40% terbaru = ID 61..100. Target 10 soal dengan preferNewestRatio 0.7 -> 7 dari 61..100, 3 dari 1..60
+    const picked = pickQuestionsPreferringUnseen(pool, new Set(), 10, identity, {
+      preferNewestRatio: 0.7,
+      newestPoolFraction: 0.4,
+    });
+    expect(picked).toHaveLength(10);
+    expect(new Set(picked).size).toBe(10);
+    const newestCount = picked.filter((id) => id >= 61).length;
+    expect(newestCount).toBe(7);
+
+    // Bila 30 soal paling baru (71..100) sudah dikerjakan, tetap prioritaskan soal belum dikerjakan berikutnya
+    const seenTop30 = new Set(Array.from({ length: 30 }, (_, i) => 71 + i));
+    const pickedNext = pickQuestionsPreferringUnseen(pool, seenTop30, 10, identity, {
+      preferNewestRatio: 0.7,
+      newestPoolFraction: 0.4,
+    });
+    expect(pickedNext).toHaveLength(10);
+    expect(pickedNext.every((id) => !seenTop30.has(id))).toBe(true);
+    // 40% terbaru dari 70 unseen (1..70) = 28 soal (43..70) -> harus ambil 7 soal dari 43..70
+    expect(pickedNext.filter((id) => id >= 43).length).toBe(7);
+  });
+
   it('menghitung jumlah soal efektif dengan benar untuk mode dinamis vs tetap', () => {
     const bpStr = JSON.stringify({ 6: 30 });
     expect(effectiveQuestionsCount(0, 'per_participant', bpStr)).toBe(30);

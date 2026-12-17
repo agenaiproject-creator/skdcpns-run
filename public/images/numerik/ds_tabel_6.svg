@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 150" width="500" height="150" style="background:#ffffff; font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;">
+  <rect x="20" y="16" width="460" height="118" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <path d="M 28 16 H 472 Q 480 16 480 24 V 58 H 20 V 24 Q 20 16 28 16 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="70" y="42" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Tim</text>
+  <text x="195" y="42" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Jumlah Pekerja</text>
+  <text x="375" y="42" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Proyek &amp; Waktu</text>
+  <text x="34" y="82" text-anchor="start" font-size="14" font-weight="500" fill="#1e293b">Tim I</text>
+  <text x="195" y="82" text-anchor="middle" font-size="14" font-weight="500" fill="#1e293b">4 orang</text>
+  <text x="375" y="82" text-anchor="middle" font-size="14" font-weight="500" fill="#1e293b">Proyek A (10 hari)</text>
+  <rect x="21" y="96" width="458" height="38" fill="#f8fafc"/>
+  <line x1="20" y1="96" x2="480" y2="96" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="34" y="120" text-anchor="start" font-size="14" font-weight="500" fill="#1e293b">Tim II</text>
+  <text x="195" y="120" text-anchor="middle" font-size="14" font-weight="700" fill="#1d4ed8">m orang</text>
+  <text x="375" y="120" text-anchor="middle" font-size="14" font-weight="500" fill="#1e293b">Proyek B (? hari)</text>
+  <line x1="120" y1="16" x2="120" y2="134" stroke="#94a3b8" stroke-width="1.2"/>
+  <line x1="270" y1="16" x2="270" y2="134" stroke="#94a3b8" stroke-width="1.2"/>
+  <rect x="20" y="16" width="460" height="118" rx="8" fill="none" stroke="#94a3b8" stroke-width="1.5"/>
+</svg>

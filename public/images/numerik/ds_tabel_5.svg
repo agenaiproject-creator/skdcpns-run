@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 150" width="440" height="150" style="background:#ffffff; font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;">
+  <rect x="20" y="16" width="400" height="118" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <path d="M 28 16 H 412 Q 420 16 420 24 V 58 H 20 V 24 Q 20 16 28 16 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="120" y="42" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Jumlah Mesin</text>
+  <text x="320" y="42" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Output per Jam</text>
+  <text x="120" y="82" text-anchor="middle" font-size="14" font-weight="500" fill="#1e293b">4 mesin</text>
+  <text x="320" y="82" text-anchor="middle" font-size="14" font-weight="500" fill="#1e293b">A unit</text>
+  <rect x="21" y="96" width="398" height="38" fill="#f8fafc"/>
+  <line x1="20" y1="96" x2="420" y2="96" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="120" y="120" text-anchor="middle" font-size="14" font-weight="500" fill="#1e293b">10 mesin</text>
+  <text x="320" y="120" text-anchor="middle" font-size="14" font-weight="500" fill="#1e293b">B unit</text>
+  <line x1="220" y1="16" x2="220" y2="134" stroke="#94a3b8" stroke-width="1.2"/>
+  <rect x="20" y="16" width="400" height="118" rx="8" fill="none" stroke="#94a3b8" stroke-width="1.5"/>
+</svg>

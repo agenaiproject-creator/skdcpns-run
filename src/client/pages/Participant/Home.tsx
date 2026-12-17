@@ -102,14 +102,14 @@ export default function ParticipantHome() {
       .finally(() => setLoading(false));
   }, []);
 
-  const counts = data?.counts ?? { owned_packages: 0, available_packages: 0, purchase_history: 0, bank_questions: 740 };
+  const counts = data?.counts ?? { owned_packages: 0, available_packages: 0, purchase_history: 0, bank_questions: 755 };
   const tryout = data?.tryout ?? { total_completed: 0, completed_this_week: 0, target: 50, progress_percent: 0 };
   const streak = data?.streak ?? { days: 0, target: 14, consistency_percent: 0, on_fire: false };
   const study = data?.study_activity ?? { days: [], total_minutes_week: 0, avg_minutes_per_day: 0 };
   const featuredMain = data?.featured_packages?.[0] ?? null;
 
   const slides: SpotlightSlide[] = useMemo(() => {
-    const bankTotal = counts.bank_questions || 740;
+    const bankTotal = counts.bank_questions || 755;
     const list: SpotlightSlide[] = [
       {
         id: 'bank-soal-2026',
@@ -124,7 +124,7 @@ export default function ParticipantHome() {
         previewTitle: 'Komposisi Bank Soal',
         previewRows: [
           { label: 'TWK (Wawasan Kebangsaan)', value: '130 soal', accent: 'bg-rose-400' },
-          { label: 'TIU (Verbal, Numerik, Figural)', value: '470 soal', accent: 'bg-amber-400' },
+          { label: 'TIU (Verbal, Numerik, Figural)', value: '485 soal', accent: 'bg-amber-400' },
           { label: 'TKP (Berbobot 1–5 Poin)', value: '140 soal', accent: 'bg-emerald-400' },
         ],
       },
@@ -452,7 +452,7 @@ export default function ParticipantHome() {
               <MenuTile
                 to="/simulasi"
                 label="Drilling Soal"
-                badge="740 Soal"
+                badge={`${counts.bank_questions || 755} Soal`}
                 badgeTone="rose"
                 tileBg="bg-rose-50 border-rose-100"
                 icon={

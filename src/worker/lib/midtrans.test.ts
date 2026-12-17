@@ -20,6 +20,8 @@ describe('midtrans', () => {
     expect(midtransEnabled({})).toBe(false);
     expect(midtransEnabled({ MIDTRANS_SERVER_KEY: 'xxxx' })).toBe(false);
     expect(midtransEnabled(env)).toBe(true);
+    expect(midtransEnabled({ ...env, MIDTRANS_ENABLED: 'false' })).toBe(false);
+    expect(midtransEnabled({ ...env, MIDTRANS_ENABLED: 'true' })).toBe(true);
   });
 
   it('menebak sandbox dari awalan key, bisa dipaksa lewat flag', () => {

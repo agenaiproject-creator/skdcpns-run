@@ -13,6 +13,8 @@ export interface WorkerEnv {
   TURNSTILE_SITE_KEY?: string;
   TURNSTILE_SECRET?: string;
   TURNSTILE_HOSTNAMES?: string;
+  /** Saklar pembayaran online ("false" = nonaktif). Diatur di wrangler.jsonc > vars. */
+  MIDTRANS_ENABLED?: string;
   /** Rahasia Midtrans (wrangler secret put MIDTRANS_SERVER_KEY). Kosong = pembayaran online nonaktif. */
   MIDTRANS_SERVER_KEY?: string;
   /** "true" untuk Production; kosong = ditebak dari awalan key (SB-... = Sandbox). */

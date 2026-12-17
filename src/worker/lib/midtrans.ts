@@ -9,11 +9,15 @@
 export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'expired' | 'refunded';
 
 export interface MidtransEnv {
+  /** Saklar: "false" mematikan pembayaran online walau server key sudah dipasang. */
+  MIDTRANS_ENABLED?: string;
   MIDTRANS_SERVER_KEY?: string;
   MIDTRANS_IS_PRODUCTION?: string;
 }
 
 export function midtransEnabled(env: MidtransEnv): boolean {
+  const flag = (env.MIDTRANS_ENABLED || '').trim().toLowerCase();
+  if (flag === 'false' || flag === '0' || flag === 'off') return false;
   const key = (env.MIDTRANS_SERVER_KEY || '').trim();
   return key.length > 10 && !/^x+$/i.test(key);
 }
